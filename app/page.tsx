@@ -1,6 +1,4 @@
 import { BookmarkIcon } from "@phosphor-icons/react/ssr";
-import { ThemeToggle } from "@/features/theme/components/theme-toggle";
-
 export default function Home() {
   return (
     <div className="flex flex-col flex-1 items-center justify-center">
@@ -12,7 +10,6 @@ export default function Home() {
           </h1>
         </div>
         <h2 className="text-center">Under construction 🚧</h2>
-        <ThemeToggle />
       </main>
     </div>
   );
