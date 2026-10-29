@@ -111,15 +111,65 @@ DATABASE_URL="..."
 
 ## Project structure
 
+The project is organized by feature. `app/` only handles routing and composition, each feature owns its UI and logic, and anything reusable across features lives in `shared/`.
+
 ```text
-app/
-  layout.tsx     Root layout, fonts, and providers
-  page.tsx       Main bookmarks view
-  globals.css    Design tokens and global styles
-public/          Static assets
+app/                          Routing and composition only
+  layout.tsx                  Root layout, fonts, and providers
+  page.tsx                    Main bookmarks view (server component)
+  globals.css                 Design tokens and global styles
+
+features/                     One folder per feature
+  bookmarks/
+    components/               bookmark-card, bookmark-list, bookmark-form, bookmark-dialog
+    actions.ts                Server Actions: create, update, archive, pin, visit
+    queries.ts                Server-only reads: list, get by id
+    schemas.ts                Zod schemas shared by the form and the actions
+    types.ts
+    favicon.ts                Server-side favicon resolution
+  tags/
+    components/               tag-filter, tag-badge
+    queries.ts
+  search/
+    components/               Search input, sort select
+    search-params.ts          Parse and serialize URL state (q, tags, sort)
+  theme/
+    components/               theme-provider, theme-toggle
+
+shared/                       Reusable code with no feature knowledge
+  components/
+    ui/                       shadcn primitives
+    layout/                   Sidebar, header, page shell
+  hooks/                      For example use-copy-to-clipboard, use-debounce
+  lib/                        Pure helpers: format-date, url helpers
+
+lib/                          Infrastructure and setup
+  utils.ts                    cn() helper, used by shadcn
+  db.ts                       Prisma client singleton (planned)
+  env.ts                      Validated environment variables (planned)
+
+prisma/                       schema.prisma and seed.ts (planned)
+public/                       Static assets
 ```
 
-The structure will grow into components, data access, and server actions as features are added.
+Files marked as examples or planned are created when the feature that needs them is built. Empty folders are kept in git with a `.gitkeep`, which can be deleted once the folder has real files.
+
+### Rules
+
+1. **Dependencies flow one way:** `app → features → shared → lib`. `shared/` never imports from `features/`.
+2. **Features don't reach into each other's internals.** If `search` needs bookmark types, import them from the `bookmarks` feature's public files, not from `bookmarks/components/...`.
+3. **Server and client code stay separate.** Add `import "server-only"` to `queries.ts` and `lib/db.ts` so database code can't end up in a client bundle. Mark only small interactive leaves as `"use client"`.
+4. **`app/` holds no business logic.** `page.tsx` parses `searchParams`, calls queries, and renders feature components.
+5. **Validate in one place.** The Zod schema in `schemas.ts` is used by both the form and the Server Action, and the server remains the source of truth.
+6. **Name files after what they do.** Use `favicon.ts` and `search-params.ts`, not `utils.ts` or `helpers.ts`.
+7. **Colocate tests** next to the code they cover, for example `schemas.test.ts` beside `schemas.ts`.
+
+### Adding a feature
+
+1. Create `features/<name>/` with only the files it needs: `components/`, `queries.ts`, `actions.ts`, `schemas.ts`, `types.ts`.
+2. Put reads in `queries.ts` and mutations in `actions.ts`, both validated with the schemas in `schemas.ts`.
+3. Compose the feature's components in `app/page.tsx` or a route.
+4. Move code into `shared/` only when a second feature needs it.
 
 ## Engineering decisions
 
