@@ -1,6 +1,5 @@
-"use client";
-import { Button } from "@/shared/components/ui/button";
-import { BookmarkIcon } from "@phosphor-icons/react";
+import { BookmarkIcon } from "@phosphor-icons/react/ssr";
+import { ThemeToggle } from "@/features/theme/components/theme-toggle";
 
 export default function Home() {
   return (
@@ -12,14 +11,8 @@ export default function Home() {
             <span className="text-primary">Bookmark</span> Manager
           </h1>
         </div>
-          <h2 className="text-center">
-            Under construction 🚧
-          </h2>
-          <Button onClick={() => {
-            document.documentElement.classList.toggle("dark");
-          }}>
-            Toggle Theme
-          </Button>
+        <h2 className="text-center">Under construction 🚧</h2>
+        <ThemeToggle />
       </main>
     </div>
   );
