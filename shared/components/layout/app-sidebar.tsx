@@ -1,0 +1,60 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@/shared/components/ui/sidebar";
+import { BookBookmarkIcon, HouseIcon, TagIcon, XIcon } from "@phosphor-icons/react";
+import { Button } from "../ui/button";
+
+const navItems = [
+  { title: "Home", href: "/", icon: HouseIcon },
+  { title: "Archived", href: "/", icon: TagIcon }
+];
+
+export function AppSidebar() {
+  const {toggleSidebar} = useSidebar();
+  return (
+    <Sidebar>
+      <SidebarHeader className="flex-row justify-between">
+        <Link href="/" className="flex items-center gap-2 px-2 py-1 font-bold">
+          <BookBookmarkIcon size={20} className="text-white bg-primary rounded p-1" />
+          <span className="text-sm font-medium font-weight-bold">
+            Bookmark Manager
+          </span>
+        </Link>
+        <Button variant="ghost" size="icon" className="lg:hidden"
+          onClick={toggleSidebar}>
+          <XIcon size="24"/>
+        </Button>
+      </SidebarHeader>
+      <SidebarContent className="p-2">
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {navItems.map((item) => (
+                <SidebarMenuItem 
+                  key={item.title}
+                   
+                >
+                  <SidebarMenuButton render={<Link href={item.href} />} isActive={item.title === "Home"}>
+                    <item.icon />
+                    <span>{item.title}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  );
+}
