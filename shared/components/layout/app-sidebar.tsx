@@ -6,7 +6,6 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -32,20 +31,21 @@ export function AppSidebar() {
             Bookmark Manager
           </span>
         </Link>
-        <Button variant="ghost" size="icon" 
+        <Button variant="ghost" size="icon" className="lg:hidden"
           onClick={toggleSidebar}>
           <XIcon size="24"/>
         </Button>
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="p-2">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map((item) => (
                 <SidebarMenuItem 
-                  key={item.title} 
+                  key={item.title}
+                   
                 >
-                  <SidebarMenuButton render={<Link href={item.href} />} isActive={item.title === "home"}>
+                  <SidebarMenuButton render={<Link href={item.href} />} isActive={item.title === "Home"}>
                     <item.icon />
                     <span>{item.title}</span>
                   </SidebarMenuButton>

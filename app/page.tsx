@@ -1,7 +1,7 @@
 import { BookmarkIcon } from "@phosphor-icons/react/ssr";
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center">
+    <div className="flex flex-col flex-1 items-center justify-center bg-neutral-100 dark:bg-neutral-900">
       <main className="w-full flex flex-col items-center justify-center gap-4">
         <div className="flex items-center justify-center">
             <BookmarkIcon size={24} className="text-primary" />

@@ -4,7 +4,8 @@ import "./globals.css";
 import { cn } from "@/lib/utils";
 import { AppHeader } from "@/shared/components/layout/app-header";
 import { AppSidebar } from "@/shared/components/layout/app-sidebar";
-import { SidebarInset, SidebarProvider } from "@/shared/components/ui/sidebar";
+import { AppSidebarProvider } from "@/shared/components/layout/app-sidebar-provider";
+import { SidebarInset } from "@/shared/components/ui/sidebar";
 import { ThemeProvider } from "@/features/theme/components/theme-provider";
 
 const sourceSans3Heading = Source_Sans_3({subsets:['latin'],variable:'--font-heading'});
@@ -39,13 +40,13 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <SidebarProvider>
+          <AppSidebarProvider>
             <AppSidebar />
             <SidebarInset>
               <AppHeader />
               {children}
             </SidebarInset>
-          </SidebarProvider>
+          </AppSidebarProvider>
         </ThemeProvider>
       </body>
     </html>
