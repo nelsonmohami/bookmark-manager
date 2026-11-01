@@ -69,7 +69,7 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 
 | Technology | Purpose |
 | --- | --- |
-| Prisma and a relational database | Persistence |
+| [Prisma](https://www.prisma.io) 7 and PostgreSQL | Persistence (many-to-many bookmarks and tags) |
 | Zod | Shared validation for client and server |
 | Server Actions | Create, update, archive, pin, and visit mutations |
 | `next-themes` | Theme switching without a flash on load |
@@ -80,6 +80,7 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 
 - Node.js 20.9 or later
 - npm
+- Docker with Compose, for the local PostgreSQL database
 
 ### Installation
 
@@ -87,6 +88,9 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 git clone https://github.com/nelsonmohami/bookmark-manager.git
 cd bookmark-manager
 npm install
+cp .env.example .env        # or create .env, see below
+npm run db:up               # start PostgreSQL in Docker
+npx prisma migrate dev      # create the tables and generate the client
 npm run dev
 ```
 
@@ -100,13 +104,18 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Create a production build |
 | `npm run start` | Run the production build |
 | `npm run lint` | Lint the codebase with ESLint |
+| `npm run db:up` | Start PostgreSQL with Docker Compose |
+| `npm run db:down` | Stop the database container |
+| `npm run db:migrate` | Create and apply a Prisma migration |
+| `npm run db:generate` | Regenerate the Prisma client |
+| `npm run db:studio` | Open Prisma Studio |
 
 ### Environment variables
 
-Once the database is connected, create a `.env` file in the project root:
+Create a `.env` file in the project root. This value matches `docker-compose.yml`:
 
 ```bash
-DATABASE_URL="..."
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/bookmark_manager?schema=public"
 ```
 
 ## Project structure
@@ -122,14 +131,22 @@ app/                          Routing and composition only
 features/                     One folder per feature
   bookmarks/
     components/               bookmark-card, bookmark-list, bookmark-form, bookmark-dialog
-    actions.ts                Server Actions: create, update, archive, pin, visit
-    queries.ts                Server-only reads: list, get by id
-    schemas.ts                Zod schemas shared by the form and the actions
+    actions.ts                Server Actions (thin): service call, revalidate, ActionResult
+    queries.ts                Server-only reads (thin): delegate to the query service
+    container.ts              Composition root: wires concrete classes to interfaces
+    schemas.ts                Zod schemas shared by the form and the services
     types.ts
-    favicon.ts                Server-side favicon resolution
+    domain/                   Interfaces: BookmarkReader, BookmarkWriter, FaviconResolver
+    services/                 BookmarkService (writes), BookmarkQueryService (reads)
+    infrastructure/           Prisma repository, favicon resolver, sort strategies
   tags/
     components/               tag-filter, tag-badge
-    queries.ts
+    queries.ts                Server-only reads (thin)
+    container.ts              Composition root for tags
+    tag-normalizer.ts         Name to slug, deduplicated
+    domain/                   Interface: TagReader
+    services/                 TagQueryService
+    infrastructure/           Prisma tag repository
   search/
     components/               Search input, sort select
     search-params.ts          Parse and serialize URL state (q, tags, sort)
@@ -141,33 +158,54 @@ shared/                       Reusable code with no feature knowledge
     ui/                       shadcn primitives
     layout/                   Sidebar, header, page shell
   hooks/                      For example use-copy-to-clipboard, use-debounce
-  lib/                        Pure helpers: format-date, url helpers
+  lib/                        Pure helpers: slugify, errors (DomainError, NotFoundError,
+                              ValidationError), action-result (ActionResult, toActionResult)
 
 lib/                          Infrastructure and setup
   utils.ts                    cn() helper, used by shadcn
-  db.ts                       Prisma client singleton (planned)
+  db.ts                       Prisma client singleton (server-only)
   env.ts                      Validated environment variables (planned)
 
-prisma/                       schema.prisma and seed.ts (planned)
+prisma/                       schema.prisma (Bookmark, Tag); seed.ts (planned)
+prisma.config.ts              Prisma CLI config (reads DATABASE_URL)
+docker-compose.yml            Local PostgreSQL
 public/                       Static assets
 ```
 
-Files marked as examples or planned are created when the feature that needs them is built. Empty folders are kept in git with a `.gitkeep`, which can be deleted once the folder has real files.
+Files marked as planned are created when the feature that needs them is built. Empty folders are kept in git with a `.gitkeep`, which can be deleted once the folder has real files.
+
+### Data layer design
+
+Each feature's server code follows SOLID principles:
+
+```text
+actions.ts / queries.ts  →  services  →  domain interfaces  ←  infrastructure
+   (framework adapters)     (use cases)     (abstractions)      (Prisma, Google)
+```
+
+- **Single responsibility:** repositories persist, services hold use-case logic, and actions handle only framework concerns (revalidation and the result shape).
+- **Open/closed:** add a sort option with one entry in `sort-strategies.ts`, or swap the favicon source with a new `FaviconResolver`.
+- **Liskov substitution:** any `BookmarkReader` or `BookmarkWriter` implementation is interchangeable, for example an in-memory one for tests.
+- **Interface segregation:** reads and writes are separate interfaces, so query services depend only on what they use.
+- **Dependency inversion:** services receive interfaces through their constructors. Only `container.ts` knows the concrete classes.
+
+Files with `"use server"` can only export async functions, which is why actions stay thin and the classes live in `services/` and `infrastructure/`. Services throw domain errors, and `toActionResult` converts them to an `ActionResult` in one place.
 
 ### Rules
 
 1. **Dependencies flow one way:** `app → features → shared → lib`. `shared/` never imports from `features/`.
 2. **Features don't reach into each other's internals.** If `search` needs bookmark types, import them from the `bookmarks` feature's public files, not from `bookmarks/components/...`.
-3. **Server and client code stay separate.** Add `import "server-only"` to `queries.ts` and `lib/db.ts` so database code can't end up in a client bundle. Mark only small interactive leaves as `"use client"`.
+3. **Server and client code stay separate.** `queries.ts`, `container.ts`, `infrastructure/` files and `lib/db.ts` import `"server-only"` so database code can't end up in a client bundle. Mark only small interactive leaves as `"use client"`.
 4. **`app/` holds no business logic.** `page.tsx` parses `searchParams`, calls queries, and renders feature components.
-5. **Validate in one place.** The Zod schema in `schemas.ts` is used by both the form and the Server Action, and the server remains the source of truth.
-6. **Name files after what they do.** Use `favicon.ts` and `search-params.ts`, not `utils.ts` or `helpers.ts`.
-7. **Colocate tests** next to the code they cover, for example `schemas.test.ts` beside `schemas.ts`.
+5. **Validate in one place.** The Zod schema in `schemas.ts` is shared by the form and the service. The service always validates, so the server remains the source of truth.
+6. **Depend on abstractions.** Services import interfaces from `domain/`, never Prisma or other concrete classes. Wire implementations only in `container.ts`.
+7. **Name files after what they do.** Use `tag-normalizer.ts` and `search-params.ts`, not `utils.ts` or `helpers.ts`.
+8. **Colocate tests** next to the code they cover, for example `schemas.test.ts` beside `schemas.ts`.
 
 ### Adding a feature
 
-1. Create `features/<name>/` with only the files it needs: `components/`, `queries.ts`, `actions.ts`, `schemas.ts`, `types.ts`.
-2. Put reads in `queries.ts` and mutations in `actions.ts`, both validated with the schemas in `schemas.ts`.
+1. Create `features/<name>/` with only the files it needs: `components/`, `domain/`, `services/`, `infrastructure/`, `container.ts`, `queries.ts`, `actions.ts`, `schemas.ts`, `types.ts`.
+2. Define interfaces in `domain/`, implement them in `infrastructure/`, and put use-case logic in `services/`. Keep `queries.ts` and `actions.ts` as thin adapters over the services.
 3. Compose the feature's components in `app/page.tsx` or a route.
 4. Move code into `shared/` only when a second feature needs it.
 
