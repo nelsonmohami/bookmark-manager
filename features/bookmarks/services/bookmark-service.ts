@@ -18,9 +18,9 @@ export class BookmarkService {
     private readonly tagNormalizer: TagNormalizer,
   ) {}
 
-  create(input: BookmarkInput): Promise<{ id: string }> {
+  async create(input: BookmarkInput): Promise<{ id: string }> {
     const draft = this.toDraft(input, null);
-    return this.writer.create(draft);
+    return await this.writer.create(draft);
   }
 
   async update(id: string, input: BookmarkInput): Promise<void> {
@@ -34,24 +34,24 @@ export class BookmarkService {
     await this.writer.update(id, this.toDraft(input, keepFavicon));
   }
 
-  pin(id: string, pinned: boolean): Promise<void> {
+  async pin(id: string, pinned: boolean): Promise<void> {
     this.assertId(id);
-    return this.writer.setPinned(id, pinned);
+    return await this.writer.setPinned(id, pinned);
   }
 
-  archive(id: string, isArchived: boolean): Promise<void> {
+  async archive(id: string, isArchived: boolean): Promise<void> {
     this.assertId(id);
-    return this.writer.setArchived(id, isArchived);
+    return await this.writer.setArchived(id, isArchived);
   }
 
-  visit(id: string): Promise<{ url: string }> {
+  async visit(id: string): Promise<{ url: string }> {
     this.assertId(id);
-    return this.writer.recordVisit(id);
+    return await this.writer.recordVisit(id);
   }
 
-  delete(id: string): Promise<void> {
+  async delete(id: string): Promise<void> {
     this.assertId(id);
-    return this.writer.delete(id);
+    return await this.writer.delete(id);
   }
 
   private assertId(id: string): void {
