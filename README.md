@@ -91,6 +91,7 @@ npm install
 cp .env.example .env        # or create .env, see below
 npm run db:up               # start PostgreSQL in Docker
 npx prisma migrate dev      # create the tables and generate the client
+npm run db:seed             # optional: load 18 sample bookmarks (development only)
 npm run dev
 ```
 
@@ -108,6 +109,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run db:down` | Stop the database container |
 | `npm run db:migrate` | Create and apply a Prisma migration |
 | `npm run db:generate` | Regenerate the Prisma client |
+| `npm run db:seed` | Load the sample bookmarks into the dev database (safe to re-run) |
 | `npm run db:studio` | Open Prisma Studio |
 
 ### Environment variables
@@ -166,7 +168,9 @@ lib/                          Infrastructure and setup
   db.ts                       Prisma client singleton (server-only)
   env.ts                      Validated environment variables (planned)
 
-prisma/                       schema.prisma (Bookmark, Tag); seed.ts (planned)
+prisma/                       schema.prisma (Bookmark, Tag)
+  seed.ts                     Development seed script (upserts, refuses to run in production)
+  seed-data.json              Sample bookmarks used by the seed
 prisma.config.ts              Prisma CLI config (reads DATABASE_URL)
 docker-compose.yml            Local PostgreSQL
 public/                       Static assets
