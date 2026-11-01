@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Bookmark {
+  id          String    @id @default(cuid())
+  title       String
+  url         String
+  favicon     String?
+  description String?
+  tags        Tag[]
+  pinned      Boolean   @default(false)
+  isArchived  Boolean   @default(false)
+  visitCount  Int       @default(0)
+  createdAt   DateTime  @default(now())
+  lastVisited DateTime?
+
+  @@index([pinned])
+  @@index([isArchived])
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  slug      String     @unique
+  bookmarks Bookmark[]
+}
