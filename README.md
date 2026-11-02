@@ -273,8 +273,8 @@ What isn't covered yet: Server Actions and pages (they need a running Next.js se
 ## Roadmap
 
 - [x] Project setup (Next.js, TypeScript, Tailwind CSS) and Vercel deployment
-- [ ] Design tokens, theme toggle, and responsive layout shell
-- [ ] Data model and seed data
+- [x] Design tokens, theme toggle, and responsive layout shell
+- [x] Data model and seed data
 - [ ] Bookmark cards and list
 - [ ] Add and edit bookmarks, with automatic favicon extraction
 - [ ] Archive, pin, copy URL, and visit tracking
