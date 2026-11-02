@@ -9,9 +9,9 @@ export function BookmarkList({ bookmarks }: { bookmarks: BookmarkWithTags[] }) {
   }
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {bookmarks.map((bookmark) => (
-        <li key={bookmark.id}>
+        <li key={bookmark.id} className="flex">
           <BookmarkCard bookmark={bookmark} />
         </li>
       ))}
