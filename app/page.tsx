@@ -12,7 +12,9 @@ export default async function Home({
 
   return (
     <main className="flex flex-col flex-1 p-4 bg-neutral-100 dark:bg-neutral-900">
-      <BookmarkList bookmarks={bookmarks} />
+      <div className="mx-auto w-full max-w-6xl">
+        <BookmarkList bookmarks={bookmarks} />
+      </div>
     </main>
   );
 }
