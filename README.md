@@ -71,6 +71,7 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 | --- | --- |
 | [Prisma](https://www.prisma.io) 7 and PostgreSQL | Persistence (many-to-many bookmarks and tags) |
 | Zod | Shared validation for client and server |
+| [Vitest](https://vitest.dev) | Unit tests |
 | Server Actions | Create, update, archive, pin, and visit mutations |
 | `next-themes` | Theme switching without a flash on load |
 
@@ -105,6 +106,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run build` | Create a production build |
 | `npm run start` | Run the production build |
 | `npm run lint` | Lint the codebase with ESLint |
+| `npm test` | Run the unit tests once |
+| `npm run test:watch` | Re-run tests automatically when files change |
+| `npm run test:integration` | Run integration tests against the test database (`db:test:up` first) |
+| `npm run db:test:up` / `db:test:down` | Start or stop the throwaway test database |
 | `npm run db:up` | Start PostgreSQL with Docker Compose |
 | `npm run db:down` | Stop the database container |
 | `npm run db:migrate` | Create and apply a Prisma migration |
@@ -172,6 +177,9 @@ prisma/                       schema.prisma (Bookmark, Tag)
   seed.ts                     Development seed script (upserts, refuses to run in production)
   seed-data.json              Sample bookmarks used by the seed
 prisma.config.ts              Prisma CLI config (reads DATABASE_URL)
+vitest.config.mts             Unit test config (includes the @/ path alias)
+vitest.integration.config.mts Integration test config (test database, setup files)
+test/                         Shared test support: DB setup, factories, server-only stub
 docker-compose.yml            Local PostgreSQL
 public/                       Static assets
 ```
@@ -194,6 +202,40 @@ actions.ts / queries.ts  →  services  →  domain interfaces  ←  infrastruct
 - **Dependency inversion:** services receive interfaces through their constructors. Only `container.ts` knows the concrete classes.
 
 Files with `"use server"` can only export async functions, which is why actions stay thin and the classes live in `services/` and `infrastructure/`. Services throw domain errors, and `toActionResult` converts them to an `ActionResult` in one place.
+
+### Testing
+
+Tests run with [Vitest](https://vitest.dev) (`npm test`). Each test file sits next to the code it covers and is named `<file>.test.ts`.
+
+| What | Where | How it's tested |
+| --- | --- | --- |
+| Pure helpers (`slugify`, `search-params`, `TagNormalizer`) | `shared/lib`, `features/search`, `features/tags` | Plain input and output checks |
+| Validation (`bookmarkSchema`) | `features/bookmarks/schemas.test.ts` | Valid and invalid inputs |
+| Error mapping (`toActionResult`) | `shared/lib/action-result.test.ts` | Each error type maps to the right result |
+| Use cases (`BookmarkService`, `BookmarkQueryService`) | `features/bookmarks/services/` | Run against an in-memory repository, so no database is needed |
+
+The service tests work without a database because services depend on interfaces (see [Data layer design](#data-layer-design)). The test supplies a simple in-memory implementation in place of Prisma.
+
+#### Integration tests
+
+Unit tests use a fake repository, so they can't prove the real database code works. Integration tests (`*.integration.test.ts`) run the Prisma repositories against a real PostgreSQL database and check what only the database can answer: case-insensitive search, tag filtering, sort order (including never-visited bookmarks last), pinned-first ordering, tag replacement on update, and `NotFoundError` mapping.
+
+```bash
+npm run db:test:up          # start the throwaway test database (port 5433)
+npm run test:integration    # run the integration tests
+npm run db:test:down        # stop it when you're done
+```
+
+How it stays safe and reliable:
+
+- **Separate database.** `docker-compose.yml` defines `postgres_test` on port 5433 with its own `bookmark_manager_test` database and no persistent storage, so tests can never touch your development data. The setup refuses to run unless the database name ends in `_test`.
+- **Clean slate per test.** Tables are emptied before every test, so tests can't depend on each other.
+- **Schema is synced automatically** (`prisma db push`) before the run.
+- **Kept apart from unit tests.** `npm test` stays fast and needs no Docker. Set `TEST_DATABASE_URL` to use a different test database.
+
+Shared helpers live in `test/` (`factories.ts` inserts known data directly, so the code under test isn't used to set up its own tests).
+
+What isn't covered yet: Server Actions and pages (they need a running Next.js server) and the UI, which is planned as end-to-end tests.
 
 ### Rules
 
