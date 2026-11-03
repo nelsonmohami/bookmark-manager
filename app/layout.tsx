@@ -48,7 +48,7 @@ export default function RootLayout({
               {children}
             </SidebarInset>
           </AppSidebarProvider>
-          <Toaster />
+          <Toaster position="top-right" />
         </ThemeProvider>
       </body>
     </html>

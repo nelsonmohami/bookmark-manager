@@ -5,6 +5,7 @@ import {
   ArrowSquareOutIcon,
   CopyIcon,
   DotsThreeVerticalIcon,
+  TrashIcon,
   PushPinSimpleIcon,
   PushPinSimpleSlashIcon,
 } from "@phosphor-icons/react";
@@ -15,8 +16,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import type { BookmarkWithTags } from "../../types";
 import { useBookmarkMenu } from "../hooks/useBookmarkMenu";
+import { cn } from "@/lib/utils";
 
 export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
   const { pinned, isArchived } = bookmark;
@@ -25,10 +28,14 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
     handleVisit, 
     handleCopy, 
     handlePin, 
-    handleArchive 
+    handleArchive,
+    handleDelete,
+    confirming,
+    setConfirming,
   } = useBookmarkMenu(bookmark);
  
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
@@ -43,7 +50,7 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
       >
         <DotsThreeVerticalIcon size={16} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-fit">
         <DropdownMenuItem onClick={handleVisit}>
           <ArrowSquareOutIcon />
           Visit
@@ -56,11 +63,46 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
           {pinned ? <PushPinSimpleSlashIcon /> : <PushPinSimpleIcon />}
           {pinned ? "Unpin" : "Pin"}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleArchive}>
+        <DropdownMenuItem onClick={() => setConfirming("archive")}>
           <ArchiveIcon />
           {isArchived ? "Unarchive" : "Archive"}
         </DropdownMenuItem>
+        {isArchived && (
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setConfirming("delete")}
+          >
+            <TrashIcon />
+            Delete permanently
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
+
+    {/* Rendered outside the menu so it stays mounted after the menu closes. */}
+    <ConfirmDialog
+      open={confirming === "archive"}
+      onOpenChange={(open) => !open && setConfirming(null)}
+      title={isArchived ? "Unarchive bookmark?" : "Archive bookmark?"}
+      description={
+        isArchived
+          ? `"${bookmark.title}" will be moved back to your bookmarks.`
+          : `"${bookmark.title}" will be moved to your archive.`
+      }
+      confirmLabel={isArchived ? "Unarchive" : "Archive"}
+      isLoading={isLoading}
+      onConfirm={handleArchive}
+    />
+    <ConfirmDialog
+      open={confirming === "delete"}
+      onOpenChange={(open) => !open && setConfirming(null)}
+      title="Delete permanently?"
+      description={`"${bookmark.title}" will be deleted forever. This can't be undone.`}
+      confirmLabel="Delete"
+      variant="destructive"
+      isLoading={isLoading}
+      onConfirm={handleDelete}
+    />
+    </>
   );
 }
