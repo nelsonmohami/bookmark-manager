@@ -1,4 +1,4 @@
-import { BookmarkList } from "@/features/bookmarks/components/bookmark-list";
+import { BookmarkList } from "@/features/bookmarks/ui/components/bookmark-list";
 import { listBookmarks } from "@/features/bookmarks/queries";
 import { parseSearchParams } from "@/features/search/search-params";
 

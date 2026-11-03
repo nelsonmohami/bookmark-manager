@@ -1,6 +1,6 @@
 "use client";
 
-import type { BookmarkWithTags } from "../types";
+import type { BookmarkWithTags } from "../../types";
 import { BookmarkCard } from "./bookmark-card";
 import { BookmarkSort } from "./bookmark-sort";
 
