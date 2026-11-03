@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -12,16 +13,18 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/shared/components/ui/sidebar";
-import { BookBookmarkIcon, HouseIcon, TagIcon, XIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, BookBookmarkIcon, HouseIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "../ui/button";
 
 const navItems = [
-  { title: "Home", href: "/", icon: HouseIcon },
-  { title: "Archived", href: "/", icon: TagIcon }
+  { title: "Home", href: "/", icon: HouseIcon, archived: false },
+  { title: "Archived", href: "/?archived=true", icon: ArchiveIcon, archived: true },
 ];
 
 export function AppSidebar() {
   const {toggleSidebar} = useSidebar();
+  const pathname = usePathname();
+  const showingArchived = useSearchParams().get("archived") === "true";
   return (
     <Sidebar>
       <SidebarHeader className="flex-row justify-between">
@@ -45,7 +48,7 @@ export function AppSidebar() {
                   key={item.title}
                    
                 >
-                  <SidebarMenuButton render={<Link href={item.href} />} isActive={item.title === "Home"}>
+                  <SidebarMenuButton render={<Link href={item.href} />} isActive={pathname === "/" && item.archived === showingArchived}>
                     <item.icon />
                     <span>{item.title}</span>
                   </SidebarMenuButton>
