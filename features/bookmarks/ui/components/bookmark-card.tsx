@@ -25,7 +25,7 @@ const BookmarkCardHeader = ({ bookmark }: BookmarkCardHeaderProps) => {
   const faviconSrc = favicon ? resolveFaviconSrc(favicon) : "";
 
   return (
-    <CardHeader>
+    <CardHeader className="p-0">
       <CardTitle className="flex gap-2">
         <Image
           src={faviconSrc}
@@ -52,7 +52,7 @@ type BookmarkCardDescriptionProps = Pick<BookmarkWithTags, "description" | "tags
 
 const BookmarkCardDescription = ({ description, tags }: BookmarkCardDescriptionProps) => {
   return (
-    <CardDescription className="flex flex-1 flex-col gap-4 px-(--card-spacing)">
+    <CardDescription className="flex flex-1 flex-col gap-4">
       {description && (
         <p>{description}</p>
       )}
@@ -73,33 +73,39 @@ const BookmarkCardTags = ({ tags }: BookmarkCardTagsProps) => {
   );
 };
 
-type BookmarkCardFooterProps = Pick<BookmarkWithTags, "visitCount" | "lastVisited" | "createdAt" | "pinned">;
+type BookmarkCardFooterProps = Pick<BookmarkWithTags, "visitCount" | "lastVisited" | "createdAt" | "pinned" | "isArchived">;
 
-const BookmarkCardFooter = ({ visitCount, lastVisited, createdAt, pinned }: BookmarkCardFooterProps) => {
+const BookmarkCardFooter = ({ visitCount, lastVisited, createdAt, pinned, isArchived }: BookmarkCardFooterProps) => {
   return (
-    <CardFooter className="flex flex-wrap items-center gap-4 border-t p-3">
+    <CardFooter className="flex flex-wrap items-center gap-4 border-t py-3.5 px-0">
       <div className="flex items-center gap-1.5">
-          <EyeIcon/>          
+          <EyeIcon className="text-muted-foreground"/>          
           <span className="text-xs text-muted-foreground">
             {visitCount} {visitCount === 1 ? "visit" : "visits"}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <ClockIcon/>          
+          <ClockIcon className="text-muted-foreground"/>          
           <span className="text-xs text-muted-foreground">
             {lastVisited ? formatDayMonth(lastVisited) : "Never"} 
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <CalendarBlankIcon/>          
+          <CalendarBlankIcon className="text-muted-foreground"/>          
           <span className="text-xs text-muted-foreground">
             {createdAt ? formatDayMonth(createdAt) : "Never"} 
           </span>
         </div>
 
-        {pinned && (
-          <PushPinSimpleIcon size={16} className="ml-auto" />
-        )}
+        <div className="ml-auto flex gap-1.5">
+          {pinned && (
+            <PushPinSimpleIcon size={16} className="text-muted-foreground"/>
+          )}
+          
+          {isArchived && (
+            <Badge variant="secondary" className="rounded-sm">Archived</Badge>
+          )}
+        </div>
     </CardFooter>
   );
 };
@@ -107,7 +113,7 @@ const BookmarkCardFooter = ({ visitCount, lastVisited, createdAt, pinned }: Book
 export function BookmarkCard({ bookmark }: { bookmark: BookmarkWithTags }) {
   
   return (
-    <Card className="h-full w-full pb-0">
+    <Card className="h-full p-4 pb-0">
       <BookmarkCardHeader 
         bookmark={bookmark} 
       />
@@ -119,6 +125,7 @@ export function BookmarkCard({ bookmark }: { bookmark: BookmarkWithTags }) {
       
       <BookmarkCardFooter 
         visitCount={bookmark.visitCount} 
+        isArchived={bookmark.isArchived}
         lastVisited={bookmark.lastVisited} 
         createdAt={bookmark.createdAt} 
         pinned={bookmark.pinned} 

@@ -46,7 +46,7 @@ export function AppSidebar() {
               {navItems.map((item) => (
                 <SidebarMenuItem 
                   key={item.title}
-                   
+                  onClick={() => toggleSidebar()}
                 >
                   <SidebarMenuButton render={<Link href={item.href} />} isActive={pathname === "/" && item.archived === showingArchived}>
                     <item.icon />

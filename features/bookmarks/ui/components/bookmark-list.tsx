@@ -17,9 +17,9 @@ export function BookmarkList({ bookmarks }: { bookmarks: BookmarkWithTags[] }) {
         <h1 className="text-2xl font-bold">Bookmarks</h1>
         <BookmarkSort />
       </div>
-      <ul className="grid auto-rows-fr gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-6 lg:gap-8 md:grid-cols-2 xl:grid-cols-3">
         {bookmarks.map((bookmark) => (
-          <li key={bookmark.id} className="flex">
+          <li key={bookmark.id}>
             <BookmarkCard bookmark={bookmark} />
           </li>
         ))}

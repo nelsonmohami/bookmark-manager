@@ -42,15 +42,15 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
           <Button
             variant="outline"
             size="icon"
-            className="ml-auto"
+            className="ml-auto h-8 w-8"
             aria-label="Bookmark actions"
             disabled={isLoading}
           />
         }
       >
-        <DotsThreeVerticalIcon size={16} />
+        <DotsThreeVerticalIcon size={32} />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-fit">
+      <DropdownMenuContent align="end" className="w-50">
         <DropdownMenuItem onClick={handleVisit}>
           <ArrowSquareOutIcon />
           Visit
@@ -93,6 +93,7 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
       isLoading={isLoading}
       onConfirm={handleArchive}
     />
+    
     <ConfirmDialog
       open={confirming === "delete"}
       onOpenChange={(open) => !open && setConfirming(null)}

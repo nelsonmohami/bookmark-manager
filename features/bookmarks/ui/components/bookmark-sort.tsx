@@ -19,7 +19,7 @@ export function BookmarkSort() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="outline" disabled={isSorting} />}
+        render={<Button variant="outline" className="bg-background dark:bg-secondary" disabled={isSorting} />}
       >
         <ArrowsDownUpIcon size={24} fill="currentColor" /> Sort by
       </DropdownMenuTrigger>
