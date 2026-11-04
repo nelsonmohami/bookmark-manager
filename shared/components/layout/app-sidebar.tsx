@@ -7,6 +7,7 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -15,16 +16,31 @@ import {
 } from "@/shared/components/ui/sidebar";
 import { ArchiveIcon, BookBookmarkIcon, HouseIcon, XIcon } from "@phosphor-icons/react";
 import { Button } from "../ui/button";
+import { TagFilters } from "@/features/tags/ui/components/tag-filters";
+import type { TagWithCount } from "@/features/tags/domain/tag-repository";
+import {
+  parseSearchParams,
+  serializeSearchParams,
+} from "@/features/search/search-params";
 
 const navItems = [
   { title: "Home", href: "/", icon: HouseIcon, archived: false },
   { title: "Archived", href: "/?archived=true", icon: ArchiveIcon, archived: true },
 ];
 
-export function AppSidebar() {
+export function AppSidebar({
+  tags,
+  archivedTags,
+}: {
+  tags: TagWithCount[];
+  archivedTags: TagWithCount[];
+}) {
   const {toggleSidebar} = useSidebar();
   const pathname = usePathname();
-  const showingArchived = useSearchParams().get("archived") === "true";
+  const searchParams = useSearchParams();
+  const filters = parseSearchParams(Object.fromEntries(searchParams));
+  const showingArchived = filters.archived;
+  const resetHref = `${pathname}${serializeSearchParams({ ...filters, tags: [] })}`;
   return (
     <Sidebar>
       <SidebarHeader className="flex-row justify-between">
@@ -55,6 +71,21 @@ export function AppSidebar() {
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <div className="flex items-center justify-between pr-2">
+            <SidebarGroupLabel>TAGS</SidebarGroupLabel>
+            {filters.tags.length > 0 && (
+              <Link href={resetHref} className="text-xs text-muted-foreground underline">
+                Reset
+              </Link>
+            )}
+          </div>
+          <SidebarGroupContent>
+            <TagFilters
+              tags={showingArchived ? archivedTags.filter((tag) => tag.count > 0) : tags}
+            />
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
