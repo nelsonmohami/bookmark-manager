@@ -19,7 +19,6 @@ import {
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import type { BookmarkWithTags } from "../../types";
 import { useBookmarkMenu } from "../hooks/useBookmarkMenu";
-import { cn } from "@/lib/utils";
 
 export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
   const { pinned, isArchived } = bookmark;
@@ -48,7 +47,7 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
           />
         }
       >
-        <DotsThreeVerticalIcon size={32} />
+        <DotsThreeVerticalIcon className="size-6 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-50">
         <DropdownMenuItem onClick={handleVisit}>
@@ -93,7 +92,7 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
       isLoading={isLoading}
       onConfirm={handleArchive}
     />
-    
+
     <ConfirmDialog
       open={confirming === "delete"}
       onOpenChange={(open) => !open && setConfirming(null)}
