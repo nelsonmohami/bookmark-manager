@@ -11,7 +11,7 @@ export default async function Home({
   const bookmarks = await listBookmarks(filters);
 
   return (
-    <main className="flex flex-col flex-1 px-6 md:px-8 py-6 md:py-9 bg-neutral-100 dark:bg-neutral-900">
+    <main className="flex flex-col flex-1 px-6 md:px-8 py-6 md:py-9 bg-secondary ">
       <div className="mx-auto w-full max-w-6xl">
         <BookmarkList bookmarks={bookmarks} />
       </div>
