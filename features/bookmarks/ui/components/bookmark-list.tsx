@@ -18,7 +18,7 @@ export function BookmarkList({ bookmarks, archived, tagTitles }: BookmarkListPro
   return <>
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{title}</h1>
+        <h1 className="text-xl md:text-2xl font-bold">{title}</h1>
         <BookmarkSort />
       </div>
       {bookmarks.length === 0 ? (
