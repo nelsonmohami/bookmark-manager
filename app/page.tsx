@@ -26,6 +26,7 @@ export default async function Home({
           bookmarks={bookmarks}
           archived={filters.archived}
           tagTitles={tagTitles}
+          q={filters.q}
         />
       </div>
     </main>
