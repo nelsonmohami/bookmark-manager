@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { parseSearchParams, serializeSearchParams } from "../../search-params";
 
@@ -14,6 +14,18 @@ export const useBookmarkSearch = () => {
   const queryString = searchParams.toString();
   const currentQuery = parseSearchParams(Object.fromEntries(searchParams)).q;
   const [searchQuery, setSearchQuery] = useState(currentQuery);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     setSearchQuery(currentQuery);
@@ -45,5 +57,6 @@ export const useBookmarkSearch = () => {
     searchQuery,
     setSearchQuery,
     isSearching,
+    inputRef,
   };
 }
