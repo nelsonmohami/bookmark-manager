@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import {
   ArchiveIcon,
   ArrowSquareOutIcon,
   CopyIcon,
   DotsThreeVerticalIcon,
+  PencilSimpleIcon,
   TrashIcon,
   PushPinSimpleIcon,
   PushPinSimpleSlashIcon,
@@ -18,10 +20,12 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import type { BookmarkWithTags } from "../../types";
+import { BookmarkFormDialog } from "./bookmark-form-dialog";
 import { useBookmarkMenu } from "../hooks/useBookmarkMenu";
 
 export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
   const { pinned, isArchived } = bookmark;
+  const [editing, setEditing] = useState(false);
   const { 
     isLoading, 
     handleVisit, 
@@ -58,6 +62,10 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
           <CopyIcon />
           Copy URL
         </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setEditing(true)}>
+          <PencilSimpleIcon />
+          Edit
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={handlePin}>
           {pinned ? <PushPinSimpleSlashIcon /> : <PushPinSimpleIcon />}
           {pinned ? "Unpin" : "Pin"}
@@ -79,6 +87,12 @@ export function BookmarkMenu({ bookmark }: { bookmark: BookmarkWithTags }) {
     </DropdownMenu>
 
     {/* Rendered outside the menu so it stays mounted after the menu closes. */}
+    <BookmarkFormDialog
+      open={editing}
+      onOpenChange={setEditing}
+      bookmark={bookmark}
+    />
+
     <ConfirmDialog
       open={confirming === "archive"}
       onOpenChange={(open) => !open && setConfirming(null)}
