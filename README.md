@@ -292,12 +292,12 @@ What isn't covered yet: Server Actions and pages (they need a running Next.js se
 - [x] Project setup (Next.js, TypeScript, Tailwind CSS) and Vercel deployment
 - [x] Design tokens, theme toggle, and responsive layout shell
 - [x] Data model and seed data
-- [ ] Bookmark cards and list
+- [x] Bookmark cards and list
 - [x] Add and edit bookmarks, with automatic favicon and description extraction, and unique URLs
-- [ ] Archive, pin, copy URL, and visit tracking
-- [ ] Search, sort, and tag filtering
+- [x] Archive, pin, copy URL, and visit tracking
+- [x] Search, sort, and tag filtering
 - [ ] Accessibility audit and visual polish
-- [ ] Automated tests
+- [x] Automated tests (unit and integration; end-to-end UI tests still planned)
 
 Ideas for later: user accounts, import and export, and a browser extension for one-click saving.
 
