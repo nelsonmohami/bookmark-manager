@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Controller } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -14,6 +14,7 @@ import {
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { DESCRIPTION_MAX_LENGTH } from "../../schemas";
 import type { BookmarkWithTags } from "../../types";
 import { useBookmarkForm } from "../hooks/useBookmarkForm";
 
@@ -47,7 +48,7 @@ function TagsInput({ id, tags, invalid, onChange, onBlur }: TagsInputProps) {
   return (
     <Input
       id={id}
-      placeholder="Design, Tools (comma separated)"
+      placeholder="e.g. design, learning, tools"
       aria-invalid={invalid}
       value={text ?? tags.join(", ")}
       onChange={(e) => {
@@ -78,22 +79,27 @@ export function BookmarkFormDialog({
     onSubmit,
   } = useBookmarkForm({ bookmark, isFormOpen: open, onOpenChange });
 
+  const descriptionLength =
+    useWatch({ control, name: "description" })?.length ?? 0;
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="md:max-w-145 gap-8">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit bookmark" : "Add bookmark"}</DialogTitle>
+          <DialogTitle className="text-2xl font-semibold">
+            {isEdit ? "Edit bookmark" : "Add a bookmark"}
+          </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "Update the details of this bookmark."
-              : "Save a new link to your collection."}
+              ? "Update your saved link details — change the title, description, URL, or tags anytime."
+              : "Save a link with details to keep your collection organized."}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
           <div className="grid gap-2">
-            <Label htmlFor="bookmark-title">Title</Label>
+            <Label htmlFor="bookmark-title">Title *</Label>
             <Input
               id="bookmark-title"
               aria-invalid={!!errors.title}
@@ -105,7 +111,24 @@ export function BookmarkFormDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="bookmark-url">URL</Label>
+            <Label htmlFor="bookmark-description">Description *</Label>
+            <Textarea
+              id="bookmark-description"
+              maxLength={DESCRIPTION_MAX_LENGTH}
+              placeholder="Leave blank to use the site's description"
+              aria-invalid={!!errors.description}
+              {...register("description")}
+            />
+            <div className="flex justify-between gap-2 text-sm">
+              <p className="text-destructive">{errors.description?.message}</p>
+              <span className="ml-auto text-muted-foreground tabular-nums">
+                {descriptionLength}/{DESCRIPTION_MAX_LENGTH}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="bookmark-url">Website URL *</Label>
             <Input
               id="bookmark-url"
               type="url"
@@ -118,19 +141,6 @@ export function BookmarkFormDialog({
             )}
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="bookmark-description">Description</Label>
-            <Textarea
-              id="bookmark-description"
-              aria-invalid={!!errors.description}
-              {...register("description")}
-            />
-            {errors.description && (
-              <p className="text-sm text-destructive">
-                {errors.description.message}
-              </p>
-            )}
-          </div>
 
           <div className="grid gap-2">
             <Label htmlFor="bookmark-tags">Tags</Label>
@@ -155,7 +165,7 @@ export function BookmarkFormDialog({
             )}
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="grid grid-cols-2 md:flex md:flex-row justify-end gap-2 mt-4">
             <Button
               type="button"
               variant="outline"
@@ -164,7 +174,7 @@ export function BookmarkFormDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Saving..." : isEdit ? "Save changes" : "Add bookmark"}
+              {isPending ? "Saving..." : isEdit ? "Save Bookmark" : "Add bookmark"}
             </Button>
           </DialogFooter>
         </form>

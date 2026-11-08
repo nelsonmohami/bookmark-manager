@@ -12,8 +12,38 @@ import { resolveFaviconSrc } from "../../favicon";
 import { formatDayMonth } from "@/shared/lib/format-date";
 import { BookmarkMenu } from "./bookmark-menu";
 import { Badge } from "@/shared/components/ui/badge";
-import { CalendarBlankIcon, ClockIcon, EyeIcon, PushPinSimpleIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, ClockIcon, EyeIcon, GlobeIcon, PushPinSimpleIcon } from "@phosphor-icons/react";
 import Image from "next/image";
+import { useState } from "react";
+
+/** Shows the favicon, falling back to a globe icon when it is missing or fails to load. */
+const BookmarkFavicon = ({ src, hostname }: { src: string; hostname: string }) => {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div
+        className="flex size-11 shrink-0 items-center justify-center rounded-sm bg-muted"
+        role="img"
+        aria-label={`Default icon for ${hostname}`}
+      >
+        <GlobeIcon className="size-6 text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={`Favicon for ${hostname}`}
+      width={44}
+      height={44}
+      className="size-11 shrink-0 rounded-sm"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+};
 
 interface BookmarkCardHeaderProps {
   bookmark: BookmarkWithTags;
@@ -27,14 +57,7 @@ const BookmarkCardHeader = ({ bookmark }: BookmarkCardHeaderProps) => {
   return (
     <CardHeader className="p-0">
       <CardTitle className="flex gap-2">
-        <Image
-          src={faviconSrc}
-          alt={`Favicon for ${hostname}`}
-          width={44}
-          height={44}
-          className="size-11 rounded-sm"
-          loading="lazy"
-        />
+        <BookmarkFavicon src={faviconSrc} hostname={hostname} />
         <div className="flex flex-col justify-between gap-1">
           <h3 className="text-xl font-bold">{title}</h3>
           <p className="text-xs text-muted-foreground">{hostname}</p>
