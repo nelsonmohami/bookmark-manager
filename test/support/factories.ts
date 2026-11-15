@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/db";
+import { USER_A } from "./users";
 
 type SeedOptions = {
+  userId?: string;
   title?: string;
   url?: string;
   tags?: string[];
@@ -12,16 +14,22 @@ type SeedOptions = {
 };
 
 /** Inserts a bookmark directly (bypassing the code under test) with explicit values. */
-export function seedBookmark({ tags = [], title = "Untitled", ...rest }: SeedOptions = {}) {
+export function seedBookmark({
+  tags = [],
+  title = "Untitled",
+  userId = USER_A,
+  ...rest
+}: SeedOptions = {}) {
   return prisma.bookmark.create({
     data: {
       title,
       url: `https://example.com/${title.toLowerCase().replace(/\s+/g, "-")}`,
       ...rest,
+      userId,
       tags: {
         connectOrCreate: tags.map((name) => ({
-          where: { slug: name.toLowerCase() },
-          create: { name, slug: name.toLowerCase() },
+          where: { userId_slug: { userId, slug: name.toLowerCase() } },
+          create: { name, slug: name.toLowerCase(), userId },
         })),
       },
     },
