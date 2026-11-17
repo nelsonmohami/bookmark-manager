@@ -8,6 +8,7 @@ import { adoptGuestData, deleteStaleGuests, seedGuestBookmarks } from "@/feature
 import { defaultTagsFor } from "@/features/tags/default-tags";
 
 export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
