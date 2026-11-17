@@ -16,9 +16,8 @@ export function proxy(request: NextRequest) {
   if (!hasSession && !isAuthPage) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
-  if (hasSession && isAuthPage) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
+  // Guests have a session cookie too. Sending them away from /signup would
+  // block the banner link. Real accounts are redirected in the pages themselves.
   return NextResponse.next();
 }
 

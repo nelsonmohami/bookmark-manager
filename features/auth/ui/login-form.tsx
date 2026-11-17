@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { LoginInput, loginSchema } from "../schemas";
 import { AuthCard, Field } from "./auth-form";
+import { GuestButton } from "./guest-button";
 
 function LoginForm() {
     const router = useRouter();
@@ -38,12 +39,15 @@ function LoginForm() {
             pending={isSubmitting}
             onSubmit={handleSubmit(onSubmit)}
             footer={
-                <>
-                    No account?{" "}
-                    <Link href="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">
-                        Create one
-                    </Link>
-                </>
+                <div className="flex w-full flex-col items-center gap-2">
+                    <GuestButton />
+                    <p>
+                        No account?{" "}
+                        <Link href="/signup" className="font-medium text-foreground underline-offset-4 hover:underline">
+                            Create one
+                        </Link>
+                    </p>
+                </div>
             }
         >
             <Field

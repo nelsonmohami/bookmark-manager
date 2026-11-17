@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SignOutIcon, UserIcon } from "@phosphor-icons/react";
 import { signOut, useSession } from "@/lib/auth-client";
@@ -18,6 +19,7 @@ export function UserMenu() {
   if (isPending || !data) return null;
 
   const { user } = data;
+  const isGuest = Boolean(user.isAnonymous);
 
   const onSignOut = async () => {
     await signOut();
@@ -41,9 +43,14 @@ export function UserMenu() {
       />
       <DropdownMenuContent align="end" className="min-w-48">
         <div className="px-2 py-1.5 text-sm">
-          <p className="font-medium">{user.name}</p>
-          <p className="text-muted-foreground">{user.email}</p>
+          <p className="font-medium">{isGuest ? "Guest" : user.name}</p>
+          {!isGuest && <p className="text-muted-foreground">{user.email}</p>}
         </div>
+        {isGuest && (
+          <DropdownMenuItem render={<Link href="/signup" />}>
+            Create account
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem onClick={onSignOut}>
           <SignOutIcon />
           Sign out

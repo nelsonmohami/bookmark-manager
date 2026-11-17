@@ -19,3 +19,9 @@ export async function requireUser() {
   if (!session) redirect("/login");
   return session.user;
 }
+
+/** Keeps a signed-in account off the login and signup pages. Guests may stay. */
+export async function redirectSignedInUser() {
+  const session = await getSession();
+  if (session && !session.user.isAnonymous) redirect("/");
+}

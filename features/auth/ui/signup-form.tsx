@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { SignupInput, signupSchema } from "../schemas";
+import { GuestButton } from "./guest-button";
 
 export function SignupForm() {
     const router = useRouter();
@@ -38,12 +39,15 @@ export function SignupForm() {
         pending={isSubmitting}
         onSubmit={handleSubmit(onSubmit)}
         footer={
-          <>
-            Already have an account?{" "}
-            <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
-              Sign in
-            </Link>
-          </>
+          <div className="flex w-full flex-col items-center gap-2">
+            <GuestButton />
+            <p>
+              Already have an account?{" "}
+              <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+                Sign in
+              </Link>
+            </p>
+          </div>
         }
       >
         <Field

@@ -2,13 +2,23 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { anonymous } from "better-auth/plugins";
 import { prisma } from "@/lib/db";
+import { adoptGuestData, deleteStaleGuests, seedGuestBookmarks } from "@/features/auth/guest-data";
 import { defaultTagsFor } from "@/features/tags/default-tags";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
   emailAndPassword: {
     enabled: true,
+  },
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/anonymous": { window: 60, max: 5 },
+    },
   },
   socialProviders: {
     google: {
@@ -31,10 +41,21 @@ export const auth = betterAuth({
             data: defaultTagsFor(user.id),
             skipDuplicates: true,
           });
+          if (!user.isAnonymous) return;
+          await deleteStaleGuests();
+          await seedGuestBookmarks(user.id);
         },
       },
     },
   },
-  // Must be last: lets server actions set the session cookie.
-  plugins: [nextCookies()],
+  plugins: [
+    anonymous({
+      generateName: () => "Guest",
+      onLinkAccount: async ({ anonymousUser, newUser }) => {
+        await adoptGuestData(anonymousUser.user.id, newUser.user.id);
+      },
+    }),
+    // Must be last: lets server actions set the session cookie.
+    nextCookies(),
+  ],
 });

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { GoogleLogoIcon } from "@phosphor-icons/react";
 import { type UseFormRegister } from "react-hook-form";
 import { toast } from "sonner";
-import { signIn, signUp } from "@/lib/auth-client";
+import { signIn } from "@/lib/auth-client";
 import { Button } from "@/shared/components/ui/button";
 import {
   Card,
