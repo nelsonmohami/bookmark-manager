@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
@@ -48,9 +49,14 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <AppSidebarProvider>
-            <AppSidebar tags={tags} archivedTags={archivedTags} />
+            {/* Sidebar and header read URL search params on the client, which needs a Suspense boundary. */}
+            <Suspense>
+              <AppSidebar tags={tags} archivedTags={archivedTags} />
+            </Suspense>
             <SidebarInset>
-              <AppHeader />
+              <Suspense>
+                <AppHeader />
+              </Suspense>
               {children}
             </SidebarInset>
           </AppSidebarProvider>

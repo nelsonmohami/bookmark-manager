@@ -7,6 +7,7 @@ import type {
   BookmarkReader,
   BookmarkWriter,
 } from "../domain/bookmark-repository";
+import type { DescriptionResolver } from "../domain/description-resolver";
 import type { FaviconResolver } from "../domain/favicon-resolver";
 import type { BookmarkWithTags } from "../types";
 import { BookmarkQueryService } from "./bookmark-query-service";
@@ -19,6 +20,10 @@ class InMemoryBookmarkRepository implements BookmarkReader, BookmarkWriter {
 
   async findById(id: string) {
     return this.items.get(id) ?? null;
+  }
+
+  async findByUrl(url: string) {
+    return [...this.items.values()].find((b) => b.url === url) ?? null;
   }
 
   async list(filters: BookmarkFilters) {
@@ -97,18 +102,43 @@ const input = {
   tags: ["Git", "git", "Tools"],
 };
 
+class FakeDescriptionResolver implements DescriptionResolver {
+  value: string | null = null;
+  async resolve() {
+    return this.value;
+  }
+}
+
 describe("BookmarkService", () => {
   let repo: InMemoryBookmarkRepository;
   let service: BookmarkService;
+  let descriptions: FakeDescriptionResolver;
 
   beforeEach(() => {
     repo = new InMemoryBookmarkRepository();
+    descriptions = new FakeDescriptionResolver();
     service = new BookmarkService(
       repo,
       repo,
       new FakeFaviconResolver(),
       new TagNormalizer(),
+      descriptions,
     );
+  });
+
+  describe("update url uniqueness", () => {
+    it("allows saving a bookmark with its own URL", async () => {
+      const { id } = await service.create(input);
+      await expect(service.update(id, { ...input, title: "New" })).resolves.toBeUndefined();
+    });
+
+    it("rejects changing the URL to another bookmark's URL", async () => {
+      await service.create(input);
+      const { id } = await service.create({ ...input, url: "https://example.com" });
+      await expect(
+        service.update(id, { ...input, url: "https://github.com" }),
+      ).rejects.toBeInstanceOf(ValidationError);
+    });
   });
 
   describe("create", () => {
@@ -122,9 +152,25 @@ describe("BookmarkService", () => {
       expect(saved.visitCount).toBe(0);
     });
 
-    it("stores an empty description as null", async () => {
+    it("rejects a duplicate URL, even with a different format", async () => {
+      await service.create(input);
+      for (const url of ["https://github.com", "HTTPS://GitHub.com/", "https://github.com/#top"]) {
+        await expect(service.create({ ...input, url })).rejects.toMatchObject({
+          fieldErrors: { url: [expect.stringContaining("already bookmarked")] },
+        });
+      }
+      expect(repo.items.size).toBe(1);
+    });
+
+    it("uses the site's meta description when none is given", async () => {
+      descriptions.value = "From the site";
       const { id } = await service.create({ ...input, description: "" });
-      expect(repo.items.get(id)!.description).toBeNull();
+      expect(repo.items.get(id)!.description).toBe("From the site");
+    });
+
+    it("falls back to 'No description' when nothing can be resolved", async () => {
+      const { id } = await service.create({ ...input, description: "" });
+      expect(repo.items.get(id)!.description).toBe("No description");
     });
 
     it("throws ValidationError with field errors for bad input", async () => {
@@ -225,6 +271,7 @@ describe("BookmarkQueryService", () => {
       repo,
       new FakeFaviconResolver(),
       new TagNormalizer(),
+      new FakeDescriptionResolver(),
     );
     const queries = new BookmarkQueryService(repo);
 

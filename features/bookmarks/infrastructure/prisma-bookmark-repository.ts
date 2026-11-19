@@ -1,7 +1,7 @@
 import "server-only";
 import { Prisma, type PrismaClient } from "@/generated/prisma/client";
 import type { BookmarkFilters } from "@/features/search/search-params";
-import { NotFoundError } from "@/shared/lib/errors";
+import { NotFoundError, ValidationError } from "@/shared/lib/errors";
 import type {
   BookmarkDraft,
   BookmarkReader,
@@ -9,6 +9,8 @@ import type {
 } from "../domain/bookmark-repository";
 import type { BookmarkWithTags } from "../types";
 import { sortStrategies } from "./sort-strategies";
+
+export const DUPLICATE_URL_MESSAGE = "This URL is already bookmarked";
 
 const tagConnections = (tags: BookmarkDraft["tags"]) =>
   tags.map(({ name, slug }) => ({
@@ -21,6 +23,10 @@ export class PrismaBookmarkRepository implements BookmarkReader, BookmarkWriter 
 
   findById(id: string): Promise<BookmarkWithTags | null> {
     return this.db.bookmark.findUnique({ where: { id }, include: { tags: true } });
+  }
+
+  findByUrl(url: string): Promise<BookmarkWithTags | null> {
+    return this.db.bookmark.findFirst({ where: { url }, include: { tags: true } });
   }
 
   list(filters: BookmarkFilters): Promise<BookmarkWithTags[]> {
@@ -41,16 +47,18 @@ export class PrismaBookmarkRepository implements BookmarkReader, BookmarkWriter 
   }
 
   async create(draft: BookmarkDraft): Promise<{ id: string }> {
-    const { id } = await this.db.bookmark.create({
-      data: {
-        title: draft.title,
-        url: draft.url,
-        description: draft.description,
-        favicon: draft.favicon,
-        tags: { connectOrCreate: tagConnections(draft.tags) },
-      },
-      select: { id: true },
-    });
+    const { id } = await this.guard(() =>
+      this.db.bookmark.create({
+        data: {
+          title: draft.title,
+          url: draft.url,
+          description: draft.description,
+          favicon: draft.favicon,
+          tags: { connectOrCreate: tagConnections(draft.tags) },
+        },
+        select: { id: true },
+      }),
+    );
     return { id };
   }
 
@@ -99,7 +107,7 @@ export class PrismaBookmarkRepository implements BookmarkReader, BookmarkWriter 
     await this.guard(() => this.db.bookmark.delete({ where: { id } }));
   }
 
-  /** Maps Prisma's "record not found" error to a domain NotFoundError. */
+  /** Maps Prisma's "not found" and "unique violation" errors to domain errors. */
   private async guard<T>(run: () => Promise<T>): Promise<T> {
     try {
       return await run();
@@ -109,6 +117,13 @@ export class PrismaBookmarkRepository implements BookmarkReader, BookmarkWriter 
         error.code === "P2025"
       ) {
         throw new NotFoundError("Bookmark");
+      }
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        // Race condition: another request saved the same URL first.
+        throw new ValidationError({ url: [DUPLICATE_URL_MESSAGE] });
       }
       throw error;
     }

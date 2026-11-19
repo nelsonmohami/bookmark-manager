@@ -12,10 +12,15 @@ export type BookmarkDraft = {
 
 export interface BookmarkReader {
   findById(id: string): Promise<BookmarkWithTags | null>;
+  /** `url` must already be normalized. */
+  findByUrl(url: string): Promise<BookmarkWithTags | null>;
   list(filters: BookmarkFilters): Promise<BookmarkWithTags[]>;
 }
 
-/** Write methods throw NotFoundError when the bookmark doesn't exist. */
+/**
+ * Write methods throw NotFoundError when the bookmark doesn't exist, and
+ * ValidationError when the URL is already used by another bookmark.
+ */
 export interface BookmarkWriter {
   create(draft: BookmarkDraft): Promise<{ id: string }>;
   update(id: string, draft: BookmarkDraft): Promise<void>;

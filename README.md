@@ -26,9 +26,13 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 ## Features
 
 **Collect**
-- Add bookmarks with a title, description, URL, and tags
-- The site's favicon is fetched automatically from the URL, with a fallback icon for sites that have none
-- Edit any bookmark after saving it
+- Add bookmarks from a dialog form with a title, description, URL, and tags
+- Leave the description blank and the site's meta description is used. If none can be found, it is saved as "No description"
+- The description field has a live character counter (280 maximum)
+- Tags are typed as a comma-separated list, and each tag is capitalized automatically
+- The site's favicon is fetched automatically from the URL, with a globe icon for sites that have none or whose icon fails to load
+- Duplicate bookmarks are rejected: each URL can be saved only once (archived bookmarks count too)
+- Edit any bookmark from its **Edit** menu item, which opens the same form prefilled
 
 **Organize**
 - Filter by one or several tags from the sidebar, and reset in one click
@@ -48,7 +52,7 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 
 ## How it works
 
-1. **Save a link.** The server validates the input, extracts the favicon, and stores the bookmark.
+1. **Save a link.** The server validates the input, normalizes the URL and checks it isn't already saved, fills in the description and favicon, and stores the bookmark.
 2. **Browse and refine.** Search, tag filters, and sort order combine to produce the visible list.
 3. **Keep it tidy.** Pin what you rely on and archive what you don't.
 4. **Learn from usage.** Visit tracking surfaces your most-used and most recent links.
@@ -70,7 +74,9 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 | Technology | Purpose |
 | --- | --- |
 | [Prisma](https://www.prisma.io) 7 and PostgreSQL | Persistence (many-to-many bookmarks and tags) |
-| Zod | Shared validation for client and server |
+| Zod | Shared validation schema for client and server |
+| [React Hook Form](https://react-hook-form.com) and `@hookform/resolvers` | Bookmark form state, with the Zod schema as the validator |
+| [shadcn/ui](https://ui.shadcn.com) (Base UI) | Dialog, form controls, and other UI primitives |
 | [Vitest](https://vitest.dev) | Unit tests |
 | Server Actions | Create, update, archive, pin, and visit mutations |
 | `next-themes` | Theme switching without a flash on load |
@@ -117,6 +123,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run db:seed` | Load the sample bookmarks into the dev database (safe to re-run) |
 | `npm run db:studio` | Open Prisma Studio |
 
+### Upgrading an existing database
+
+The unique URL constraint is added by the `unique_bookmark_url` migration. Run `npm run db:migrate` to apply it. The migration fails if two bookmarks already share a URL, so remove the duplicates first. Existing rows keep their stored URL format; only newly saved URLs are normalized. After migrating, restart `npm run dev` so the server picks up the regenerated Prisma client.
+
 ### Environment variables
 
 Create a `.env` file in the project root. This value matches `docker-compose.yml`:
@@ -137,15 +147,19 @@ app/                          Routing and composition only
 
 features/                     One folder per feature
   bookmarks/
-    components/               bookmark-card, bookmark-list, bookmark-form, bookmark-dialog
+    ui/components/            bookmark-card, bookmark-list, bookmark-menu, bookmark-create,
+                              bookmark-form-dialog (create and edit)
+    ui/hooks/                 useBookmarkForm, useBookmarkMenu, and other UI hooks
     actions.ts                Server Actions (thin): service call, revalidate, ActionResult
     queries.ts                Server-only reads (thin): delegate to the query service
     container.ts              Composition root: wires concrete classes to interfaces
     schemas.ts                Zod schemas shared by the form and the services
     types.ts
-    domain/                   Interfaces: BookmarkReader, BookmarkWriter, FaviconResolver
+    domain/                   Interfaces: BookmarkReader, BookmarkWriter, FaviconResolver,
+                              DescriptionResolver
     services/                 BookmarkService (writes), BookmarkQueryService (reads)
-    infrastructure/           Prisma repository, favicon resolver, sort strategies
+    infrastructure/           Prisma repository, favicon resolver, meta description resolver,
+                              sort strategies
   tags/
     components/               tag-filter, tag-badge
     queries.ts                Server-only reads (thin)
@@ -196,7 +210,7 @@ actions.ts / queries.ts  →  services  →  domain interfaces  ←  infrastruct
 ```
 
 - **Single responsibility:** repositories persist, services hold use-case logic, and actions handle only framework concerns (revalidation and the result shape).
-- **Open/closed:** add a sort option with one entry in `sort-strategies.ts`, or swap the favicon source with a new `FaviconResolver`.
+- **Open/closed:** add a sort option with one entry in `sort-strategies.ts`, or swap the favicon or description source with a new `FaviconResolver` or `DescriptionResolver`.
 - **Liskov substitution:** any `BookmarkReader` or `BookmarkWriter` implementation is interchangeable, for example an in-memory one for tests.
 - **Interface segregation:** reads and writes are separate interfaces, so query services depend only on what they use.
 - **Dependency inversion:** services receive interfaces through their constructors. Only `container.ts` knows the concrete classes.
@@ -210,9 +224,9 @@ Tests run with [Vitest](https://vitest.dev) (`npm test`). Each test file sits ne
 | What | Where | How it's tested |
 | --- | --- | --- |
 | Pure helpers (`slugify`, `search-params`, `TagNormalizer`) | `shared/lib`, `features/search`, `features/tags` | Plain input and output checks |
-| Validation (`bookmarkSchema`) | `features/bookmarks/schemas.test.ts` | Valid and invalid inputs |
+| Validation (`bookmarkSchema`, `normalizeUrl`) | `features/bookmarks/schemas.test.ts` | Valid and invalid inputs, URL normalization |
 | Error mapping (`toActionResult`) | `shared/lib/action-result.test.ts` | Each error type maps to the right result |
-| Use cases (`BookmarkService`, `BookmarkQueryService`) | `features/bookmarks/services/` | Run against an in-memory repository, so no database is needed |
+| Use cases (`BookmarkService`, `BookmarkQueryService`) | `features/bookmarks/services/` | Run against an in-memory repository and fake resolvers, so no database is needed. Covers duplicate URLs and the description fallback |
 
 The service tests work without a database because services depend on interfaces (see [Data layer design](#data-layer-design)). The test supplies a simple in-memory implementation in place of Prisma.
 
@@ -257,6 +271,9 @@ What isn't covered yet: Server Actions and pages (they need a running Next.js se
 
 ## Engineering decisions
 
+- **URLs are unique.** A URL is normalized (lowercase host, no `#fragment`, no trailing slash, no default port) before it is checked or stored, so `HTTPS://GitHub.com/` and `https://github.com#top` count as the same bookmark. Query strings are kept. Uniqueness is enforced twice: the service checks first and returns a friendly field error, and a unique index on `Bookmark.url` guards against two requests saving the same URL at once. URLs with credentials or longer than 2048 characters are rejected.
+- **Descriptions are filled in at save time.** If the description is blank, the server fetches the page once, reads `description`, `og:description`, or `twitter:description` from the `<head>`, and falls back to "No description". The fetch times out after 4 seconds, reads only the start of the document, and skips localhost and private-range addresses. It never blocks saving if it fails.
+- **One form for create and edit.** `BookmarkFormDialog` takes an optional bookmark. With one, it prefills and calls the update action. Without one, it creates. Server-side field errors (such as a duplicate URL) are shown under the matching input.
 - **Favicons are resolved on the server at creation time** and stored with the bookmark. Rendering a list never triggers extra network requests, and a bad or missing icon can't slow down the page.
 - **Search, sort, and tag filters live in the URL.** Any view can be shared or bookmarked, survives a refresh, and works with the browser's back button.
 - **Validation runs on the server**, not only in the browser, so the data stays consistent whatever sends the request.
@@ -275,12 +292,12 @@ What isn't covered yet: Server Actions and pages (they need a running Next.js se
 - [x] Project setup (Next.js, TypeScript, Tailwind CSS) and Vercel deployment
 - [x] Design tokens, theme toggle, and responsive layout shell
 - [x] Data model and seed data
-- [ ] Bookmark cards and list
-- [ ] Add and edit bookmarks, with automatic favicon extraction
-- [ ] Archive, pin, copy URL, and visit tracking
-- [ ] Search, sort, and tag filtering
+- [x] Bookmark cards and list
+- [x] Add and edit bookmarks, with automatic favicon and description extraction, and unique URLs
+- [x] Archive, pin, copy URL, and visit tracking
+- [x] Search, sort, and tag filtering
 - [ ] Accessibility audit and visual polish
-- [ ] Automated tests
+- [x] Automated tests (unit and integration; end-to-end UI tests still planned)
 
 Ideas for later: user accounts, import and export, and a browser extension for one-click saving.
 

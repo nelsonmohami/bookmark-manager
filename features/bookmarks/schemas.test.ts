@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookmarkSchema } from "./schemas";
+import { bookmarkSchema, normalizeUrl } from "./schemas";
 
 const valid = { title: "GitHub", url: "https://github.com" };
 
@@ -25,6 +25,22 @@ describe("bookmarkSchema", () => {
       expect(bookmarkSchema.safeParse({ ...valid, url }).success).toBe(false);
     },
   );
+
+  it("normalizes URLs for duplicate detection", () => {
+    expect(normalizeUrl("HTTPS://GitHub.com/")).toBe("https://github.com");
+    expect(normalizeUrl("https://github.com/a/b/#readme")).toBe("https://github.com/a/b");
+    expect(normalizeUrl("https://github.com/?q=1")).toBe("https://github.com/?q=1");
+    expect(bookmarkSchema.parse({ ...valid, url: " https://GitHub.com/ " }).url).toBe(
+      "https://github.com",
+    );
+  });
+
+  it("rejects URLs with credentials or that are too long", () => {
+    expect(bookmarkSchema.safeParse({ ...valid, url: "https://user:pw@github.com" }).success).toBe(false);
+    expect(
+      bookmarkSchema.safeParse({ ...valid, url: `https://github.com/${"a".repeat(2050)}` }).success,
+    ).toBe(false);
+  });
 
   it("rejects more than 5 tags", () => {
     const tags = ["a", "b", "c", "d", "e", "f"];
