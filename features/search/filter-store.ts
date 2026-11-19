@@ -1,0 +1,49 @@
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+type ActiveFilters = {
+  archived: boolean;
+  /** Titles of the tags currently filtering the list, in selection order. */
+  tagTitles: string[];
+};
+
+type FilterStore = ActiveFilters & {
+  setActiveFilters: (filters: ActiveFilters) => void;
+};
+
+const initialFilters: ActiveFilters = { archived: false, tagTitles: [] };
+
+export const useFilterStore = create<FilterStore>()(
+  persist(
+    (set) => ({
+      ...initialFilters,
+      setActiveFilters: (filters) => set(filters),
+    }),
+    {
+      name: "bookmark-filters",
+      skipHydration: true,
+      storage: createJSONStorage(() => localStorage),
+      partialize: ({ archived, tagTitles }) => ({ archived, tagTitles }),
+    },
+  ),
+);
+
+export function bookmarkListTitle(filters: ActiveFilters): string {
+  if (filters.tagTitles.length > 0) {
+    return `Bookmarks tagged: ${filters.tagTitles.join(", ")}`;
+  }
+  if (filters.archived) return "Archived bookmarks";
+  return "All bookmarks";
+}
+
+/** True when the store already holds the filters the page resolved from the URL. */
+export function filtersMatch(
+  stored: ActiveFilters,
+  next: ActiveFilters,
+): boolean {
+  return (
+    stored.archived === next.archived &&
+    stored.tagTitles.length === next.tagTitles.length &&
+    stored.tagTitles.every((title, index) => title === next.tagTitles[index])
+  );
+}
