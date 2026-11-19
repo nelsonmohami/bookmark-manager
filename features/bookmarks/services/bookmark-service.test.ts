@@ -13,29 +13,39 @@ import type { BookmarkWithTags } from "../types";
 import { BookmarkQueryService } from "./bookmark-query-service";
 import { BookmarkService } from "./bookmark-service";
 
+const USER = "user-1";
+const OTHER_USER = "user-2";
+
 /** In-memory implementation: proves the service only depends on the interfaces. */
 class InMemoryBookmarkRepository implements BookmarkReader, BookmarkWriter {
   items = new Map<string, BookmarkWithTags>();
+  private owners = new Map<string, string>();
   private next = 1;
 
-  async findById(id: string) {
-    return this.items.get(id) ?? null;
+  async findById(userId: string, id: string) {
+    return this.owned(userId, id) ? this.items.get(id)! : null;
   }
 
-  async findByUrl(url: string) {
-    return [...this.items.values()].find((b) => b.url === url) ?? null;
-  }
-
-  async list(filters: BookmarkFilters) {
-    return [...this.items.values()].filter(
-      (b) => b.isArchived === filters.archived,
+  async findByUrl(userId: string, url: string) {
+    return (
+      [...this.items.values()].find(
+        (b) => b.url === url && this.owners.get(b.id) === userId,
+      ) ?? null
     );
   }
 
-  async create(draft: BookmarkDraft) {
+  async list(userId: string, filters: BookmarkFilters) {
+    return [...this.items.values()].filter(
+      (b) => this.owners.get(b.id) === userId && b.isArchived === filters.archived,
+    );
+  }
+
+  async create(userId: string, draft: BookmarkDraft) {
     const id = `bm-${this.next++}`;
+    this.owners.set(id, userId);
     this.items.set(id, {
       id,
+      userId,
       title: draft.title,
       url: draft.url,
       description: draft.description,
@@ -45,30 +55,30 @@ class InMemoryBookmarkRepository implements BookmarkReader, BookmarkWriter {
       visitCount: 0,
       createdAt: new Date(),
       lastVisited: null,
-      tags: draft.tags.map((t) => ({ id: t.slug, ...t })),
+      tags: draft.tags.map((t) => ({ id: t.slug, userId, ...t })),
     });
     return { id };
   }
 
-  async update(id: string, draft: BookmarkDraft) {
-    const current = this.require(id);
+  async update(userId: string, id: string, draft: BookmarkDraft) {
+    const current = this.require(userId, id);
     this.items.set(id, {
       ...current,
       ...draft,
-      tags: draft.tags.map((t) => ({ id: t.slug, ...t })),
+      tags: draft.tags.map((t) => ({ id: t.slug, userId, ...t })),
     });
   }
 
-  async setPinned(id: string, pinned: boolean) {
-    this.items.set(id, { ...this.require(id), pinned });
+  async setPinned(userId: string, id: string, pinned: boolean) {
+    this.items.set(id, { ...this.require(userId, id), pinned });
   }
 
-  async setArchived(id: string, isArchived: boolean) {
-    this.items.set(id, { ...this.require(id), isArchived });
+  async setArchived(userId: string, id: string, isArchived: boolean) {
+    this.items.set(id, { ...this.require(userId, id), isArchived });
   }
 
-  async recordVisit(id: string) {
-    const current = this.require(id);
+  async recordVisit(userId: string, id: string) {
+    const current = this.require(userId, id);
     this.items.set(id, {
       ...current,
       visitCount: current.visitCount + 1,
@@ -77,15 +87,18 @@ class InMemoryBookmarkRepository implements BookmarkReader, BookmarkWriter {
     return { url: current.url };
   }
 
-  async delete(id: string) {
-    this.require(id);
+  async delete(userId: string, id: string) {
+    this.require(userId, id);
     this.items.delete(id);
   }
 
-  private require(id: string) {
-    const item = this.items.get(id);
-    if (!item) throw new NotFoundError("Bookmark");
-    return item;
+  private owned(userId: string, id: string) {
+    return this.items.has(id) && this.owners.get(id) === userId;
+  }
+
+  private require(userId: string, id: string) {
+    if (!this.owned(userId, id)) throw new NotFoundError("Bookmark");
+    return this.items.get(id)!;
   }
 }
 
@@ -128,22 +141,22 @@ describe("BookmarkService", () => {
 
   describe("update url uniqueness", () => {
     it("allows saving a bookmark with its own URL", async () => {
-      const { id } = await service.create(input);
-      await expect(service.update(id, { ...input, title: "New" })).resolves.toBeUndefined();
+      const { id } = await service.create(USER, input);
+      await expect(service.update(USER, id, { ...input, title: "New" })).resolves.toBeUndefined();
     });
 
     it("rejects changing the URL to another bookmark's URL", async () => {
-      await service.create(input);
-      const { id } = await service.create({ ...input, url: "https://example.com" });
+      await service.create(USER, input);
+      const { id } = await service.create(USER, { ...input, url: "https://example.com" });
       await expect(
-        service.update(id, { ...input, url: "https://github.com" }),
+        service.update(USER, id, { ...input, url: "https://github.com" }),
       ).rejects.toBeInstanceOf(ValidationError);
     });
   });
 
   describe("create", () => {
     it("stores a validated bookmark with favicon and deduped tags", async () => {
-      const { id } = await service.create(input);
+      const { id } = await service.create(USER, input);
       const saved = repo.items.get(id)!;
 
       expect(saved.favicon).toBe("favicon:github.com");
@@ -153,9 +166,9 @@ describe("BookmarkService", () => {
     });
 
     it("rejects a duplicate URL, even with a different format", async () => {
-      await service.create(input);
+      await service.create(USER, input);
       for (const url of ["https://github.com", "HTTPS://GitHub.com/", "https://github.com/#top"]) {
-        await expect(service.create({ ...input, url })).rejects.toMatchObject({
+        await expect(service.create(USER, { ...input, url })).rejects.toMatchObject({
           fieldErrors: { url: [expect.stringContaining("already bookmarked")] },
         });
       }
@@ -164,18 +177,18 @@ describe("BookmarkService", () => {
 
     it("uses the site's meta description when none is given", async () => {
       descriptions.value = "From the site";
-      const { id } = await service.create({ ...input, description: "" });
+      const { id } = await service.create(USER, { ...input, description: "" });
       expect(repo.items.get(id)!.description).toBe("From the site");
     });
 
     it("falls back to 'No description' when nothing can be resolved", async () => {
-      const { id } = await service.create({ ...input, description: "" });
+      const { id } = await service.create(USER, { ...input, description: "" });
       expect(repo.items.get(id)!.description).toBe("No description");
     });
 
     it("throws ValidationError with field errors for bad input", async () => {
       const error = await service
-        .create({ ...input, title: "", url: "nope" })
+        .create(USER, { ...input, title: "", url: "nope" })
         .catch((e) => e);
 
       expect(error).toBeInstanceOf(ValidationError);
@@ -188,10 +201,10 @@ describe("BookmarkService", () => {
 
   describe("update", () => {
     it("keeps the stored favicon when the URL is unchanged", async () => {
-      const { id } = await service.create(input);
+      const { id } = await service.create(USER, input);
       repo.items.get(id)!.favicon = "custom-icon";
 
-      await service.update(id, { ...input, title: "Renamed" });
+      await service.update(USER, id, { ...input, title: "Renamed" });
 
       const saved = repo.items.get(id)!;
       expect(saved.title).toBe("Renamed");
@@ -199,46 +212,64 @@ describe("BookmarkService", () => {
     });
 
     it("re-resolves the favicon when the URL changes", async () => {
-      const { id } = await service.create(input);
-      await service.update(id, { ...input, url: "https://gitlab.com" });
+      const { id } = await service.create(USER, input);
+      await service.update(USER, id, { ...input, url: "https://gitlab.com" });
       expect(repo.items.get(id)!.favicon).toBe("favicon:gitlab.com");
     });
 
     it("throws NotFoundError for a missing bookmark", async () => {
-      await expect(service.update("missing", input)).rejects.toBeInstanceOf(
+      await expect(service.update(USER, "missing", input)).rejects.toBeInstanceOf(
         NotFoundError,
       );
     });
 
     it("validates before writing", async () => {
-      const { id } = await service.create(input);
+      const { id } = await service.create(USER, input);
       await expect(
-        service.update(id, { ...input, url: "bad" }),
+        service.update(USER, id, { ...input, url: "bad" }),
       ).rejects.toBeInstanceOf(ValidationError);
       expect(repo.items.get(id)!.url).toBe(input.url);
     });
   });
 
+  describe("user isolation", () => {
+    it("lets two users bookmark the same URL", async () => {
+      await service.create(USER, input);
+      await expect(service.create(OTHER_USER, input)).resolves.toBeDefined();
+    });
+
+    it("treats another user's bookmark as missing", async () => {
+      const { id } = await service.create(USER, input);
+
+      await expect(service.update(OTHER_USER, id, input)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.pin(OTHER_USER, id, true)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.archive(OTHER_USER, id, true)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.visit(OTHER_USER, id)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(service.delete(OTHER_USER, id)).rejects.toBeInstanceOf(NotFoundError);
+      expect(repo.items.get(id)).toMatchObject({ pinned: false, isArchived: false });
+    });
+  });
+
   it("pins and unpins", async () => {
-    const { id } = await service.create(input);
-    await service.pin(id, true);
+    const { id } = await service.create(USER, input);
+    await service.pin(USER, id, true);
     expect(repo.items.get(id)!.pinned).toBe(true);
-    await service.pin(id, false);
+    await service.pin(USER, id, false);
     expect(repo.items.get(id)!.pinned).toBe(false);
   });
 
   it("archives and restores", async () => {
-    const { id } = await service.create(input);
-    await service.archive(id, true);
+    const { id } = await service.create(USER, input);
+    await service.archive(USER, id, true);
     expect(repo.items.get(id)!.isArchived).toBe(true);
-    await service.archive(id, false);
+    await service.archive(USER, id, false);
     expect(repo.items.get(id)!.isArchived).toBe(false);
   });
 
   it("records visits and returns the URL", async () => {
-    const { id } = await service.create(input);
-    expect(await service.visit(id)).toEqual({ url: input.url });
-    await service.visit(id);
+    const { id } = await service.create(USER, input);
+    expect(await service.visit(USER, id)).toEqual({ url: input.url });
+    await service.visit(USER, id);
 
     const saved = repo.items.get(id)!;
     expect(saved.visitCount).toBe(2);
@@ -246,8 +277,8 @@ describe("BookmarkService", () => {
   });
 
   it("deletes a bookmark", async () => {
-    const { id } = await service.create(input);
-    await service.delete(id);
+    const { id } = await service.create(USER, input);
+    await service.delete(USER, id);
     expect(repo.items.has(id)).toBe(false);
   });
 
@@ -256,8 +287,8 @@ describe("BookmarkService", () => {
     async (method) => {
       const call =
         method === "pin" || method === "archive"
-          ? () => service[method]("", true)
-          : () => service[method]("");
+          ? () => service[method](USER, "", true)
+          : () => service[method](USER, "");
       await expect(call()).rejects.toBeInstanceOf(NotFoundError);
     },
   );
@@ -275,8 +306,8 @@ describe("BookmarkQueryService", () => {
     );
     const queries = new BookmarkQueryService(repo);
 
-    const { id } = await writer.create(input);
-    await writer.archive(id, true);
+    const { id } = await writer.create(USER, input);
+    await writer.archive(USER, id, true);
 
     const filters: BookmarkFilters = {
       q: "",
@@ -284,9 +315,9 @@ describe("BookmarkQueryService", () => {
       sort: "recently-added",
       archived: true,
     };
-    expect(await queries.list(filters)).toHaveLength(1);
-    expect(await queries.list({ ...filters, archived: false })).toHaveLength(0);
-    expect((await queries.getById(id))?.title).toBe("GitHub");
-    expect(await queries.getById("missing")).toBeNull();
+    expect(await queries.list(USER, filters)).toHaveLength(1);
+    expect(await queries.list(USER, { ...filters, archived: false })).toHaveLength(0);
+    expect((await queries.getById(USER, id))?.title).toBe("GitHub");
+    expect(await queries.getById(USER, "missing")).toBeNull();
   });
 });

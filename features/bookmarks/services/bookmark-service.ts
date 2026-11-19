@@ -26,40 +26,44 @@ export class BookmarkService {
     private readonly descriptions: DescriptionResolver,
   ) {}
 
-  async create(input: BookmarkInput): Promise<{ id: string }> {
-    const draft = await this.toDraft(input, null);
-    return await this.writer.create(draft);
+  async create(userId: string, input: BookmarkInput): Promise<{ id: string }> {
+    const draft = await this.toDraft(userId, input, null);
+    return await this.writer.create(userId, draft);
   }
 
-  async update(id: string, input: BookmarkInput): Promise<void> {
+  async update(userId: string, id: string, input: BookmarkInput): Promise<void> {
     this.assertId(id);
-    const current = await this.reader.findById(id);
+    const current = await this.reader.findById(userId, id);
     if (!current) throw new NotFoundError("Bookmark");
 
     // Keep the stored favicon unless the URL changed.
     const keepFavicon = (url: string) =>
       url === current.url ? current.favicon : null;
-    await this.writer.update(id, await this.toDraft(input, keepFavicon, id));
+    await this.writer.update(
+      userId,
+      id,
+      await this.toDraft(userId, input, keepFavicon, id),
+    );
   }
 
-  async pin(id: string, pinned: boolean): Promise<void> {
+  async pin(userId: string, id: string, pinned: boolean): Promise<void> {
     this.assertId(id);
-    return await this.writer.setPinned(id, pinned);
+    return await this.writer.setPinned(userId, id, pinned);
   }
 
-  async archive(id: string, isArchived: boolean): Promise<void> {
+  async archive(userId: string, id: string, isArchived: boolean): Promise<void> {
     this.assertId(id);
-    return await this.writer.setArchived(id, isArchived);
+    return await this.writer.setArchived(userId, id, isArchived);
   }
 
-  async visit(id: string): Promise<{ url: string }> {
+  async visit(userId: string, id: string): Promise<{ url: string }> {
     this.assertId(id);
-    return await this.writer.recordVisit(id);
+    return await this.writer.recordVisit(userId, id);
   }
 
-  async delete(id: string): Promise<void> {
+  async delete(userId: string, id: string): Promise<void> {
     this.assertId(id);
-    return await this.writer.delete(id);
+    return await this.writer.delete(userId, id);
   }
 
   private assertId(id: string): void {
@@ -73,6 +77,7 @@ export class BookmarkService {
    * to reuse for a URL, or null to resolve a fresh one.
    */
   private async toDraft(
+    userId: string,
     input: BookmarkInput,
     existingFavicon: ((url: string) => string | null) | null,
     ownId: string | null = null,
@@ -82,7 +87,7 @@ export class BookmarkService {
       throw new ValidationError(z.flattenError(parsed.error).fieldErrors);
     }
     const { title, url, tags } = parsed.data;
-    await this.assertUrlAvailable(url, ownId);
+    await this.assertUrlAvailable(userId, url, ownId);
     const description = await this.resolveDescription(url, parsed.data.description);
 
     return {
@@ -95,8 +100,12 @@ export class BookmarkService {
   }
 
   /** Rejects a URL already used by another bookmark (including archived ones). */
-  private async assertUrlAvailable(url: string, ownId: string | null): Promise<void> {
-    const existing = await this.reader.findByUrl(url);
+  private async assertUrlAvailable(
+    userId: string,
+    url: string,
+    ownId: string | null,
+  ): Promise<void> {
+    const existing = await this.reader.findByUrl(userId, url);
     if (existing && existing.id !== ownId) {
       throw new ValidationError({
         url: [

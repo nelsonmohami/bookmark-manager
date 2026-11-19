@@ -9,11 +9,12 @@ export default async function Home({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = parseSearchParams(await searchParams);
+  
   const [bookmarks, tags] = await Promise.all([
     listBookmarks(filters),
     listTags(),
   ]);
-  
+
   const tagTitles = filters.tags.flatMap((slug) => {
     const tag = tags.find((item) => item.slug === slug);
     return tag ? [tag.name] : [];

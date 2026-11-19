@@ -6,11 +6,11 @@ import type { BookmarkWithTags } from "../types";
 export class BookmarkQueryService {
   constructor(private readonly reader: BookmarkReader) {}
 
-  list(filters: BookmarkFilters): Promise<BookmarkWithTags[]> {
-    return this.reader.list(filters);
+  list(userId: string, filters: BookmarkFilters): Promise<BookmarkWithTags[]> {
+    return this.reader.list(userId, filters);
   }
 
-  getById(id: string): Promise<BookmarkWithTags | null> {
-    return this.reader.findById(id);
+  getById(userId: string, id: string): Promise<BookmarkWithTags | null> {
+    return this.reader.findById(userId, id);
   }
 }
