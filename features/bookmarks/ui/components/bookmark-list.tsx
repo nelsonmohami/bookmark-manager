@@ -9,11 +9,12 @@ interface BookmarkListProps {
   bookmarks: BookmarkWithTags[];
   archived: boolean;
   tagTitles: string[];
+  q: string;
 }
 
-export function BookmarkList({ bookmarks, archived, tagTitles }: BookmarkListProps) {
+export function BookmarkList({ bookmarks, archived, tagTitles, q }: BookmarkListProps) {
 
-  const { title } = useBookmarkList({ archived, tagTitles });
+  const { title } = useBookmarkList({ archived, tagTitles, q });
 
   return <>
     <div className="flex flex-col gap-4">

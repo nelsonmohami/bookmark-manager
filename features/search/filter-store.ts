@@ -5,13 +5,15 @@ type ActiveFilters = {
   archived: boolean;
   /** Titles of the tags currently filtering the list, in selection order. */
   tagTitles: string[];
+  /** Title search, matching the `q` query parameter. */
+  q: string;
 };
 
 type FilterStore = ActiveFilters & {
   setActiveFilters: (filters: ActiveFilters) => void;
 };
 
-const initialFilters: ActiveFilters = { archived: false, tagTitles: [] };
+const initialFilters: ActiveFilters = { archived: false, tagTitles: [], q: "" };
 
 export const useFilterStore = create<FilterStore>()(
   persist(
@@ -23,15 +25,16 @@ export const useFilterStore = create<FilterStore>()(
       name: "bookmark-filters",
       skipHydration: true,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ archived, tagTitles }) => ({ archived, tagTitles }),
+      partialize: ({ archived, tagTitles, q }) => ({ archived, tagTitles, q }),
     },
   ),
 );
 
 export function bookmarkListTitle(filters: ActiveFilters): string {
-  if (filters.tagTitles.length > 0) {
-    return `Bookmarks tagged: ${filters.tagTitles.join(", ")}`;
-  }
+  const tags = filters.tagTitles.join(", ");
+  if (filters.q && tags) return `Results for "${filters.q}" tagged: ${tags}`;
+  if (filters.q) return `Results for: "${filters.q}"`;
+  if (tags) return `Bookmarks tagged: ${tags}`;
   if (filters.archived) return "Archived bookmarks";
   return "All bookmarks";
 }
@@ -43,6 +46,7 @@ export function filtersMatch(
 ): boolean {
   return (
     stored.archived === next.archived &&
+    stored.q === next.q &&
     stored.tagTitles.length === next.tagTitles.length &&
     stored.tagTitles.every((title, index) => title === next.tagTitles[index])
   );
