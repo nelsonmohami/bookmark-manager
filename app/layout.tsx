@@ -6,6 +6,7 @@ import { AppHeader } from "@/shared/components/layout/app-header";
 import { AppSidebar } from "@/shared/components/layout/app-sidebar";
 import { AppSidebarProvider } from "@/shared/components/layout/app-sidebar-provider";
 import { SidebarInset } from "@/shared/components/ui/sidebar";
+import { Toaster } from "@/shared/components/ui/sonner";
 import { ThemeProvider } from "@/features/theme/components/theme-provider";
 
 const sourceSans3Heading = Source_Sans_3({subsets:['latin'],variable:'--font-heading'});
@@ -47,6 +48,7 @@ export default function RootLayout({
               {children}
             </SidebarInset>
           </AppSidebarProvider>
+          <Toaster position="top-right" />
         </ThemeProvider>
       </body>
     </html>
