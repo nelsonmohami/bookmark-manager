@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { AppHeader } from "@/shared/components/layout/app-header";
-import { AppSidebar } from "@/shared/components/layout/app-sidebar";
-import { AppSidebarProvider } from "@/shared/components/layout/app-sidebar-provider";
-import { SidebarInset } from "@/shared/components/ui/sidebar";
+import { Toaster } from "@/shared/components/ui/sonner";
 import { ThemeProvider } from "@/features/theme/components/theme-provider";
 
 const sourceSans3Heading = Source_Sans_3({subsets:['latin'],variable:'--font-heading'});
@@ -40,13 +37,8 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
-          <AppSidebarProvider>
-            <AppSidebar />
-            <SidebarInset>
-              <AppHeader />
-              {children}
-            </SidebarInset>
-          </AppSidebarProvider>
+          {children}
+          <Toaster position="top-right" />
         </ThemeProvider>
       </body>
     </html>

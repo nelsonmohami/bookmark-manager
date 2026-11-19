@@ -1,14 +1,16 @@
-import { ThemeToggle } from "@/features/theme/components/theme-toggle";
 import { SidebarTrigger } from "../ui/sidebar";
-import { SearchInput } from "../ui/search";
+import { BookmarkSearch } from "@/features/search/ui/components/bookmark-search";
+import { BookmarkCreate } from "@/features/bookmarks/ui/components/bookmark-create";
+import { UserMenu } from "@/features/auth/ui/user-menu";
 
 export function AppHeader() {
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 px-4 shadow border-b">
+    <header className="sticky top-0 flex h-14 shrink-0 items-center gap-2 px-4 shadow border-b bg-background z-10">
       <SidebarTrigger className="lg:hidden"/>
-      <SearchInput />
-      <div className="ml-auto">
-        <ThemeToggle />
+      <BookmarkSearch />
+      <div className="ml-auto flex items-center gap-2">
+        <BookmarkCreate />
+        <UserMenu />
       </div>
     </header>
   );

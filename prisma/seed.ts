@@ -22,18 +22,35 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 
+const SEED_USER = {
+  id: "seed-user",
+  name: "Seed User",
+  email: "seed@example.com",
+  emailVerified: true,
+};
+
 async function main() {
+  // Bookmarks and tags are per-user, so the seed data needs an owner.
+  // This user has no credentials; it only exists to own the sample data.
+  await prisma.user.upsert({
+    where: { id: SEED_USER.id },
+    create: SEED_USER,
+    update: SEED_USER,
+  });
+  const userId = SEED_USER.id;
+
   for (const bookmark of seedData.bookmarks) {
     const { id, tags, createdAt, lastVisited, ...fields } = bookmark;
 
     const data = {
       ...fields,
+      userId,
       createdAt: new Date(createdAt),
       lastVisited: lastVisited ? new Date(lastVisited) : null,
     };
     const tagConnections = tags.map((name) => ({
-      where: { slug: slugify(name) },
-      create: { name, slug: slugify(name) },
+      where: { userId_slug: { userId, slug: slugify(name) } },
+      create: { name, slug: slugify(name), userId },
     }));
 
     await prisma.bookmark.upsert({
@@ -45,8 +62,8 @@ async function main() {
   }
 
   const [bookmarks, tags] = await Promise.all([
-    prisma.bookmark.count(),
-    prisma.tag.count(),
+    prisma.bookmark.count({ where: { userId } }),
+    prisma.tag.count({ where: { userId } }),
   ]);
   console.log(`Seeded ${bookmarks} bookmarks and ${tags} tags.`);
 }
