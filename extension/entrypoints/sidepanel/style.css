@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* Design tokens copied from the web app's app/globals.css. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #051513;
+  --primary: #014745;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f0ef;
+  --secondary-foreground: #051513;
+  --muted: #e8f0ef;
+  --muted-foreground: #4c5c59;
+  --accent: #e8f0ef;
+  --accent-foreground: #051513;
+  --destructive: #cb0a04;
+  --border: #c0cfcc;
+  --input: #899492;
+  --ring: #014745;
+  --radius: 0.625rem;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #001414;
+    --foreground: #ffffff;
+    --primary: #014745;
+    --primary-foreground: #ffffff;
+    --secondary: #002e2d;
+    --secondary-foreground: #ffffff;
+    --muted: #002e2d;
+    --muted-foreground: #b1b9b9;
+    --accent: #002e2d;
+    --accent-foreground: #ffffff;
+    --destructive: #fd4740;
+    --border: #004746;
+    --input: #00706e;
+    --ring: #b1b9b9;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
