@@ -12,6 +12,7 @@ export default defineConfig({
       "node_modules/**",
       "generated/**",
       ".next/**",
+      "extension/**",
       "**/*.integration.test.ts",
     ],
   },
