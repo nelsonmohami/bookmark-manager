@@ -1,8 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/lib/db";
-import { guestBookmarkLimitError } from "@/features/auth/guest-policy";
+import { guestLimitErrorFor } from "@/features/auth/guest-limit";
 import { requireUser } from "@/lib/session";
 import { toActionResult, type ActionResult } from "@/shared/lib/action-result";
 import { bookmarkService } from "./container";
@@ -23,12 +22,8 @@ async function mutate<T>(
 }
 
 export async function createBookmark(input: BookmarkInput) {
-  const user = await requireUser();
-  if (user.isAnonymous) {
-    const count = await prisma.bookmark.count({ where: { userId: user.id } });
-    const error = guestBookmarkLimitError(count);
-    if (error) return { success: false as const, error };
-  }
+  const error = await guestLimitErrorFor(await requireUser());
+  if (error) return { success: false as const, error };
   return mutate((userId) => bookmarkService.create(userId, input));
 }
 
