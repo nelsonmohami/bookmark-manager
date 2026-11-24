@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
 const AUTH_PAGES = ["/login", "/signup"];
+// Public pages reachable without a session (the service worker precaches /offline).
+const PUBLIC_PAGES = [...AUTH_PAGES, "/offline"];
 
 /**
  * Optimistic auth redirect. It only checks that a session cookie exists (no
@@ -13,7 +15,7 @@ export function proxy(request: NextRequest) {
   const hasSession = Boolean(getSessionCookie(request));
   const isAuthPage = AUTH_PAGES.includes(pathname);
 
-  if (!hasSession && !isAuthPage) {
+  if (!hasSession && !PUBLIC_PAGES.includes(pathname)) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   // Guests have a session cookie too. Sending them away from /signup would

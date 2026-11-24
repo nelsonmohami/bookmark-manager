@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
+import { clearOfflineUserData } from "@/shared/lib/pwa";
 import { ThemeToggle } from "@/features/theme/components/theme-toggle";
 
 const UserAvatar = ({ image, name }: { image: string, name: string }) => {
@@ -33,6 +34,7 @@ export function UserMenu() {
 
   const onSignOut = async () => {
     await signOut();
+    await clearOfflineUserData();
     router.push("/login");
     router.refresh();
   };

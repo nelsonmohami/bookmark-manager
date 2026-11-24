@@ -9,11 +9,13 @@ import { copyToClipboard } from "@/shared/lib/clipboard";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { visitBookmark, pinBookmark, archiveBookmark, deleteBookmark } from "../../actions";
+import { useOnlineStatus } from "@/shared/hooks/use-online-status";
 import type { BookmarkWithTags } from "../../types";
 
 export const useBookmarkMenu = (bookmark: BookmarkWithTags) => {
     const { id, url, pinned, isArchived } = bookmark;
     const [isLoading, startTransition] = useTransition();
+    const online = useOnlineStatus();
     const [confirming, setConfirming] = useState<"archive" | "delete" | null>(null);
 
     const handleVisit = () => {
@@ -31,6 +33,7 @@ export const useBookmarkMenu = (bookmark: BookmarkWithTags) => {
       };
     
       const handlePin = () => {
+        if (!online) return void toast.error("You're offline. Try again when you're back online.");
         startTransition(async () => {
           const result = await pinBookmark(id, !pinned);
           if (result.success) {
@@ -43,6 +46,7 @@ export const useBookmarkMenu = (bookmark: BookmarkWithTags) => {
       };
     
       const handleArchive = () => {
+        if (!online) return void toast.error("You're offline. Try again when you're back online.");
         startTransition(async () => {
           const result = await archiveBookmark(id, !isArchived);
           if (result.success) {
@@ -55,6 +59,7 @@ export const useBookmarkMenu = (bookmark: BookmarkWithTags) => {
       };
 
       const handleDelete = () => {
+        if (!online) return void toast.error("You're offline. Try again when you're back online.");
         startTransition(async () => {
           const result = await deleteBookmark(id);
           if (result.success) {
@@ -66,6 +71,7 @@ export const useBookmarkMenu = (bookmark: BookmarkWithTags) => {
 
       return {
         isLoading,
+        online,
         handleVisit,
         handleCopy,
         handlePin,
