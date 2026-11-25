@@ -1,7 +1,7 @@
 "use client";
 
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
-import type { Ref } from "react"
+import type { FocusEventHandler, Ref } from "react"
 import {
   InputGroup,
   InputGroupAddon,
@@ -13,11 +13,15 @@ export function SearchInput({
   value,
   onValueChange,
   disabled = false,
+  onFocus,
+  onBlur,
 }: {
   ref?: Ref<HTMLInputElement>;
   value: string;
   onValueChange: (value: string) => void;
   disabled?: boolean;
+  onFocus?: FocusEventHandler<HTMLInputElement>;
+  onBlur?: FocusEventHandler<HTMLInputElement>;
 }) {
   return (
     <InputGroup className="max-w-xs">
@@ -27,6 +31,8 @@ export function SearchInput({
         value={value}
         disabled={disabled}
         onChange={(event) => onValueChange(event.target.value)}
+        onFocus={onFocus}
+        onBlur={onBlur}
       />
       <InputGroupAddon>
         <MagnifyingGlassIcon />
