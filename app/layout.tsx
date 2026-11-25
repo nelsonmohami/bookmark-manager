@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono, IBM_Plex_Sans, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import { TopProgress } from "@/shared/components/layout/top-progress";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { ThemeProvider } from "@/features/theme/components/theme-provider";
 
@@ -37,8 +38,9 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
+          <TopProgress />
           {children}
-          <Toaster position="top-right" />
+          <Toaster position="bottom-center" />
         </ThemeProvider>
       </body>
     </html>

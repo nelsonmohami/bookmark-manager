@@ -6,12 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useServerTransition } from "@/shared/hooks/use-server-transition";
+import { withProgress } from "@/shared/lib/progress-store";
 import { LoginInput, loginSchema } from "../schemas";
 import { AuthCard, Field } from "./auth-form";
 import { GuestButton } from "./guest-button";
 
 function LoginForm() {
     const router = useRouter();
+    const [isPending, startTransition] = useServerTransition();
     const {
         register,
         handleSubmit,
@@ -22,13 +25,17 @@ function LoginForm() {
     });
 
     const onSubmit = async (values: LoginInput) => {
-        const { error } = await signIn.email({ ...values, callbackURL: "/" });
+        const { error } = await withProgress(() =>
+            signIn.email({ ...values, callbackURL: "/" }),
+        );
         if (error) {
             toast.error(error.message ?? "Could not sign in");
             return;
         }
-        router.push("/");
-        router.refresh();
+        startTransition(() => {
+            router.push("/");
+            router.refresh();
+        });
     };
 
     return (
@@ -36,7 +43,7 @@ function LoginForm() {
             title="Sign in"
             description="Use your account to see your bookmarks."
             submitLabel="Sign in"
-            pending={isSubmitting}
+            pending={isSubmitting || isPending}
             onSubmit={handleSubmit(onSubmit)}
             footer={
                 <div className="flex w-full flex-col items-center gap-2">

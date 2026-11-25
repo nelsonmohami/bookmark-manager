@@ -6,14 +6,15 @@ import {
   TrashIcon,
 } from "@phosphor-icons/react";
 import { copyToClipboard } from "@/shared/lib/clipboard";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
+import { useServerTransition } from "@/shared/hooks/use-server-transition";
 import { visitBookmark, pinBookmark, archiveBookmark, deleteBookmark } from "../../actions";
 import type { BookmarkWithTags } from "../../types";
 
 export const useBookmarkMenu = (bookmark: BookmarkWithTags) => {
     const { id, url, pinned, isArchived } = bookmark;
-    const [isLoading, startTransition] = useTransition();
+    const [isLoading, startTransition] = useServerTransition();
     const [confirming, setConfirming] = useState<"archive" | "delete" | null>(null);
 
     const handleVisit = () => {

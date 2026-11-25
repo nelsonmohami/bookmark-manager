@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useServerTransition } from "@/shared/hooks/use-server-transition";
 import { parseSearchParams, serializeSearchParams } from "../../search-params";
 
 const SEARCH_DELAY_MS = 300;
@@ -10,7 +11,7 @@ export const useBookmarkSearch = () => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isSearching, startTransition] = useTransition();
+  const [isSearching, startTransition] = useServerTransition();
   const queryString = searchParams.toString();
   const currentQuery = parseSearchParams(Object.fromEntries(searchParams)).q;
   const [searchQuery, setSearchQuery] = useState(currentQuery);
