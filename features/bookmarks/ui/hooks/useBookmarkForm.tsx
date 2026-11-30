@@ -1,9 +1,10 @@
-import { useEffect, useTransition } from "react";
+import { useEffect } from "react";
 import { BookmarkData, BookmarkInput, bookmarkSchema } from "../../schemas";
 import { BookmarkWithTags } from "../../types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useServerTransition } from "@/shared/hooks/use-server-transition";
 import { updateBookmark, createBookmark } from "../../actions";
 
 
@@ -33,7 +34,7 @@ interface BookmarkFormProps {
 
 export const useBookmarkForm = ({ bookmark, isFormOpen, onOpenChange }: BookmarkFormProps) => {
     const isEdit = Boolean(bookmark);
-    const [isPending, startTransition] = useTransition();
+    const [isPending, startTransition] = useServerTransition();
 
     const {
         register,

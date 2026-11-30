@@ -1,7 +1,7 @@
 "use client";
 
-import { useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useServerTransition } from "@/shared/hooks/use-server-transition";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   parseSearchParams,
@@ -13,7 +13,7 @@ export function TagFilters({ tags }: { tags: TagWithCount[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useServerTransition();
 
   const filters = parseSearchParams(Object.fromEntries(searchParams));
 

@@ -7,11 +7,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useServerTransition } from "@/shared/hooks/use-server-transition";
+import { withProgress } from "@/shared/lib/progress-store";
 import { SignupInput, signupSchema } from "../schemas";
 import { GuestButton } from "./guest-button";
 
 export function SignupForm() {
     const router = useRouter();
+    const [isPending, startTransition] = useServerTransition();
     const {
       register,
       handleSubmit,
@@ -22,13 +25,17 @@ export function SignupForm() {
     });
   
     const onSubmit = async (values: SignupInput) => {
-      const { error } = await signUp.email({ ...values, callbackURL: "/" });
+      const { error } = await withProgress(() =>
+        signUp.email({ ...values, callbackURL: "/" }),
+      );
       if (error) {
         toast.error(error.message ?? "Could not create the account");
         return;
       }
-      router.push("/");
-      router.refresh();
+      startTransition(() => {
+        router.push("/");
+        router.refresh();
+      });
     };
   
     return (
@@ -36,7 +43,7 @@ export function SignupForm() {
         title="Create an account"
         description="Your bookmarks stay private to this account."
         submitLabel="Create account"
-        pending={isSubmitting}
+        pending={isSubmitting || isPending}
         onSubmit={handleSubmit(onSubmit)}
         footer={
           <div className="flex w-full flex-col items-center gap-2">

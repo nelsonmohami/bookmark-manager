@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SignOutIcon } from "@phosphor-icons/react";
 import { signOut, useSession } from "@/lib/auth-client";
+import { useServerTransition } from "@/shared/hooks/use-server-transition";
+import { withProgress } from "@/shared/lib/progress-store";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +26,7 @@ const UserAvatar = ({ image, name }: { image: string, name: string }) => {
 
 export function UserMenu() {
   const router = useRouter();
+  const [, startTransition] = useServerTransition();
   const { data, isPending } = useSession();
 
   if (isPending || !data) return null;
@@ -32,9 +35,11 @@ export function UserMenu() {
   const isGuest = Boolean(user.isAnonymous);
 
   const onSignOut = async () => {
-    await signOut();
-    router.push("/login");
-    router.refresh();
+    await withProgress(() => signOut());
+    startTransition(() => {
+      router.push("/login");
+      router.refresh();
+    });
   };
 
   return (
