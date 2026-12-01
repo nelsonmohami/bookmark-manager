@@ -7,6 +7,7 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
+import { withVerifyFullSsl } from "../lib/pg-ssl";
 import { slugify } from "../shared/lib/slugify";
 import seedData from "./seed-data.json";
 
@@ -19,7 +20,9 @@ if (!process.env.DATABASE_URL) {
 
 // lib/db.ts is `server-only` and can't run in a script, so build a client here.
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  adapter: new PrismaPg({
+    connectionString: withVerifyFullSsl(process.env.DATABASE_URL),
+  }),
 });
 
 const SEED_USER = {
