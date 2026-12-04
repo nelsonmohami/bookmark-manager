@@ -359,8 +359,6 @@ Lighthouse accessibility scores (Chrome, run against the local app with a guest 
 **Nelson Mohami**, software engineer
 
 - GitHub: [@nelsonmohami](https://github.com/nelsonmohami)
-- LinkedIn: add your profile link here
-- Portfolio: add your site link here
 
 ## Acknowledgments
 
