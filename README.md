@@ -6,13 +6,10 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 
 **[Live demo](https://bookmark-manager-cyan-psi.vercel.app)** | **[Source code](https://github.com/nelsonmohami/bookmark-manager)**
 
-<!-- Add screenshots once the UI is built, for example:
-![Desktop, light theme](./docs/screenshot-desktop-light.png)
-![Mobile, dark theme](./docs/screenshot-mobile-dark.png)
--->
 
 ## Table of contents
 
+- [Screenshots](#screenshots)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Tech stack](#tech-stack)
@@ -20,8 +17,33 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 - [Project structure](#project-structure)
 - [Engineering decisions](#engineering-decisions)
 - [Accessibility and responsiveness](#accessibility-and-responsiveness)
-- [Roadmap](#roadmap)
 - [Author](#author)
+
+## Screenshots
+
+### Desktop
+
+| Light | Dark |
+| --- | --- |
+| ![Desktop, light theme](./docs/screenshots/desktop-light.png) | ![Desktop, dark theme](./docs/screenshots/desktop-dark.png) |
+
+### Tablet
+
+| Light | Dark |
+| --- | --- |
+| ![Tablet, light theme](./docs/screenshots/tablet-light.png) | ![Tablet, dark theme](./docs/screenshots/tablet-dark.png) |
+
+### Mobile
+
+| Light | Dark |
+| --- | --- |
+| ![Mobile, light theme](./docs/screenshots/mobile-light.png) | ![Mobile, dark theme](./docs/screenshots/mobile-dark.png) |
+
+### Adding a bookmark and signing in
+
+| Add a bookmark | Login (dark) |
+| --- | --- |
+| ![Add bookmark dialog](./docs/screenshots/add-bookmark-desktop-light.png) | ![Login page, dark theme](./docs/screenshots/login-desktop-dark.png) |
 
 ## Features
 
@@ -78,7 +100,7 @@ Browser bookmarks tend to turn into a long, unsearchable list. Bookmark Manager 
 | [Tailwind CSS](https://tailwindcss.com) v4 | Styling and design tokens |
 | [Vercel](https://vercel.com) | Hosting and deployment |
 
-**Data and forms (in progress)**
+**Data and forms**
 
 | Technology | Purpose |
 | --- | --- |
@@ -229,7 +251,6 @@ docker-compose.yml            Local PostgreSQL
 public/                       Static assets
 ```
 
-Files marked as planned are created when the feature that needs them is built. Empty folders are kept in git with a `.gitkeep`, which can be deleted once the folder has real files.
 
 ### Data layer design
 
@@ -280,8 +301,6 @@ How it stays safe and reliable:
 
 Shared helpers live in `test/` (`factories.ts` inserts known data directly, so the code under test isn't used to set up its own tests).
 
-What isn't covered yet: Server Actions and pages (they need a running Next.js server) and the UI, which is planned as end-to-end tests.
-
 ### Rules
 
 1. **Dependencies flow one way:** `app → features → shared → lib`. `shared/` never imports from `features/`.
@@ -315,25 +334,25 @@ What isn't covered yet: Server Actions and pages (they need a running Next.js se
 
 ## Accessibility and responsiveness
 
+Lighthouse accessibility scores (Chrome, run against the local app with a guest session):
+
+| Page | Desktop | Mobile |
+| --- | --- | --- |
+| Login | 100 | 100 |
+| Home (bookmarks) | 91 | 93 |
+
+| Login, desktop | Login, mobile |
+| --- | --- |
+| ![Lighthouse accessibility, login, desktop](./docs/screenshots/accessibility-login-desktop.png) | ![Lighthouse accessibility, login, mobile](./docs/screenshots/accessibility-login-mobile.png) |
+
+| Home, desktop | Home, mobile |
+| --- | --- |
+| ![Lighthouse accessibility, home, desktop](./docs/screenshots/accessibility-home-desktop.png) | ![Lighthouse accessibility, home, mobile](./docs/screenshots/accessibility-home-mobile.png) |
+
 - Hover and focus states on every interactive element
 - Full keyboard navigation, with focus management in dialogs
 - Semantic HTML and descriptive labels for assistive technology
 - Layouts designed for desktop, tablet, and mobile
-
-## Roadmap
-
-- [x] Project setup (Next.js, TypeScript, Tailwind CSS) and Vercel deployment
-- [x] Design tokens, theme toggle, and responsive layout shell
-- [x] Data model and seed data
-- [x] Bookmark cards and list
-- [x] Add and edit bookmarks, with automatic favicon and description extraction, and unique URLs
-- [x] Archive, pin, copy URL, and visit tracking
-- [x] Search, sort, and tag filtering
-- [ ] Accessibility audit and visual polish
-- [x] Automated tests (unit and integration; end-to-end UI tests still planned)
-- [x] Accounts: Google, email and password, and a guest demo
-
-Ideas for later: import and export, and a browser extension for one-click saving.
 
 ## Author
 
